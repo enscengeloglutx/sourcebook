@@ -14,11 +14,11 @@ on attention, go under that week's three lines.
 
 ## Week 1 · v0.1 · How LLMs work, and your first call
 
-**What I built:**
+**What I built:** Repo set up with uv; tests and lint pass; the API key loads from .env.
 
-**One decision + evidence:**
+**One decision + evidence:** API key instead of identity federation, because the code runs on my laptop
 
-**One thing that broke:**
+**One thing that broke:** Key loaded: False, because I passed the key's value instead of the name ANTHROPIC_API_KEY. I fixed it and rotated the exposed key.
 
 ## Week 2 · v0.2 · Prompts, schemas and tools
 
