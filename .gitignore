@@ -34,3 +34,6 @@ results/scratch/
 .DS_Store
 .idea/
 .vscode/
+
+# Call logs: output, grows on every run
+logs/
