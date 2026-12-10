@@ -20,6 +20,35 @@ on attention, go under that week's three lines.
 
 **One thing that broke:** Key loaded: False, because I passed the key's value instead of the name ANTHROPIC_API_KEY. I fixed it and rotated the exposed key.
 
+### Day 2 · Tokens
+
+Counted with Anthropic's token counter (`messages.count_tokens`, model `claude-haiku-5-5`),
+since that's the provider I'm budgeting for.
+
+| Text | Characters | Tokens | Characters per token |
+|---|---:|---:|---:|
+| English paragraph (README intro) | 329 | 121 | 2.7 |
+| Python function (`files_at_tag` + helpers in `scripts/precheck.py`, 24 lines) | 1,119 | 467 | 2.4 |
+| Turkish translation of the same paragraph | 320 | 167 | 1.9 |
+
+Awkward strings:
+
+| String | Characters | Tokens | Note |
+|---|---:|---:|---|
+| UUID `3f2b8c1e-9a4d-4e7b-b2c6-0d81f5a9e3c7` | 36 | 35 | almost one token per character: IDs are expensive and fragile |
+| 20-digit number | 20 | 7 | split into chunks, so the model never "sees" single digits |
+| `E-404` | 5 | 3 | |
+| `strawberry` | 10 | 4 | the model gets 4 token IDs, not 10 letters, so counting r's is a guess |
+| `s t r a w b e r r y` | 19 | 10 | spelling it out puts each letter in the input |
+
+What surprised me: Turkish costs about 40% more tokens than English for the same meaning, and
+Claude's counts are higher than the course's OpenAI numbers (English 2.7 chars/token here vs ~4–5
+there), so one tokenizer's numbers aren't universal.
+
+Why long chats cost more per turn: the model has no memory, so every request re-sends the whole
+conversation so far. At ~200 tokens per exchange, request 10 carries ~1,800 tokens of history
+before my new message, so each turn costs more than the last.
+
 ## Week 2 · v0.2 · Prompts, schemas and tools
 
 **What I built:**
