@@ -49,6 +49,37 @@ Why long chats cost more per turn: the model has no memory, so every request re-
 conversation so far. At ~200 tokens per exchange, request 10 carries ~1,800 tokens of history
 before my new message, so each turn costs more than the last.
 
+### Day 6 · First calls, a logged client, readable errors
+
+`llm/client.py` is now the only place that calls the API; every call appends one JSON row
+(timestamp, model, stop reason, input/output tokens, latency) to `logs/calls.jsonl`.
+
+**Decision: strict `max_tokens` by default (raise `TruncatedError`, opt out with
+`allow_truncated=True`).** Options were raise, return text + stop reason, or strict with a switch.
+Evidence: with `max_tokens=40` the reply ended "…including both the input it receives and the";
+nothing in the text shows it's cut off, only `stop_reason: max_tokens` does. A cut-off answer that
+looks complete is worse than an error, and the switch keeps the demo possible. Empty text also
+raises (`EmptyAnswerError`).
+
+Numbers from the log (Haiku, same 20-token prompt):
+
+| Call | stop_reason | out tokens | latency |
+|---|---|---:|---:|
+| default | end_turn | 74–87 | 1192–1223 ms |
+| max_tokens=40 | max_tokens | 40 | 737–1023 ms |
+| effort low | end_turn | 79–84 | 921–1048 ms |
+| temperature=0.2 | 400: "Extra inputs are not permitted" | (no row) | |
+
+- Same prompt, different lengths (74–93 tokens across runs): the model samples.
+- Same request, ~280 ms apart in latency: one number isn't a measurement; I'll need p50/p95.
+- Effort low changed nothing on a two-sentence answer: there was no thinking to cut.
+- A rejected call (400/401/404) writes no row: there's no stop reason or token count to log.
+
+**What broke:** `ModuleNotFoundError: No module named 'warmups'`. I ran from the main folder
+instead of the worktree; `python -m` looks in the current folder, so run from the repo root.
+My own first error handler also leaked a stack trace when a 400 hit a call outside its `try`;
+testing the failure path found it, and a 400 is now caught for the whole run.
+
 ## Week 2 · v0.2 · Prompts, schemas and tools
 
 **What I built:**
