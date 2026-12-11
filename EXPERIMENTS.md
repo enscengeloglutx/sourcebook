@@ -40,6 +40,13 @@ The likely cause is the conflict between the prompt ("two sentences") and the sy
 ("one short sentence"). **Not confirmed:** the block types weren't printed. Confirming takes
 one call that lists `b.type` for each content block.
 
+**Update (Day 8):** thinking blocks do appear with some system prompts on this model. In the
+prompt tutorial, the questions-only and "3-year-old" system prompts returned
+`['thinking', 'text']`, and the tutorial's `content[0].text` crashed with
+`'ThinkingBlock' object has no attribute 'text'`. Other system prompts returned text only.
+So hidden reasoning is now the most likely explanation, but this exact prompt still hasn't
+been re-run with block types; the log records `blocks` from Day 8 on.
+
 ### Conversation: why input grows
 
 Three user turns, each sent with the whole history (`chat()`), `max_tokens=400`:
@@ -63,3 +70,54 @@ got 350–400-token answers. Turns 2 and 3 hit the 400 cap, so without it the gr
 - In a chat, input cost grows with every turn, mostly from earlier replies.
 - **Limits:** one prompt, two runs per setting: observations, not rates. Nothing measures
   answer quality yet.
+
+## Week 2 · Day 8 · Old prompt vs a system prompt
+
+- **Model:** `claude-haiku-5-5` · **Date:** 2026-12-11 · **Script:** `uv run python -m warmups.prompt_compare`
+- **Old (Days 6–7):** no system prompt; user turn `In two sentences, what is {concept}?`
+- **New:** `SYSTEM_PROMPT` in `warmups/hello_llm.py` (role: a teacher explaining AI concepts to
+  developers new to LLMs; rules: no preamble, plain words, no markdown; format: exactly two
+  sentences, a definition and one consequence for a developer calling an LLM API). User turn:
+  `What is {concept}?`. The format is stated only once, so the two can't contradict (Day 7).
+- **Inputs:** the same 3 concepts for both, 3 runs each (n = 18), every call through `llm/`.
+
+### Format and cost (from `logs/calls.jsonl`)
+
+| Concept | Version | Tokens in | Tokens out (3 runs) | Latency (ms) | Blocks |
+|---|---|---:|---|---|---|
+| a context window | old | 20 | 79, 78, 87 | 1215, 1017, 955 | text |
+| a context window | new | 180 | 126, 122, 140 | 922, 1021, 1129 | text |
+| a token | old | 19 | 72, 72, 71 | 853, 781, 791 | text |
+| a token | new | 179 | 110, 156, 128 | 996, 1384, 1229 | text |
+| temperature | old | 20 | 78, 83, 83 | 775, 863, 715 | text |
+| temperature | new | 180 | 131, 147, 139 | 1128, 1134, 1569 | text |
+
+Checked on every reply (n = 9 per version): exactly two sentences **9/9 old, 9/9 new**;
+markdown 0/9 and 0/9; preamble 0/9 and 0/9; stop reason `end_turn` 18/18.
+
+- The old prompt already met the format, so the format rules alone changed nothing measurable.
+- **The system prompt costs ~160 input tokens on every call** (20 → 180).
+- **Output rose from 71–87 to 110–156 tokens** (median 72–83 → 126–139), far outside either
+  spread: the second sentence now carries a developer consequence, and jargon is explained.
+- No thinking blocks in any of the 18 runs, so the extra output is visible text, not hidden
+  reasoning. A system prompt doesn't always trigger thinking.
+
+### Which meaning came back? ("temperature", 6 runs each)
+
+| Version | AI meaning | Physics meaning |
+|---|---:|---:|
+| old | 0 | **6** |
+| new | **6** | 0 |
+
+The old prompt answered "temperature" as physics every time ("the average kinetic energy of
+the particles in a substance"). The role ("explains AI concepts to software developers")
+fixed it every time. This is the biggest difference between the two prompts, and the token
+counts didn't show it: **stable isn't the same as right**. (Counted with a keyword check for
+model/LLM/token/sampling/AI; 5 runs in a separate check plus 1 printed reply, all logged.)
+
+### Verdict
+
+The new prompt is better for this project: it answers the intended question (6/6 vs 0/6 on
+the ambiguous term) and explains terms for the reader. It costs ~160 more input and ~50 more
+output tokens per call. **Limits:** 3 concepts, 3 runs each; the "better" judgment beyond
+the format checks is my reading of the replies, not a scored metric yet (Week 5).
