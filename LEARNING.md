@@ -14,7 +14,9 @@ on attention, go under that week's three lines.
 
 ## Week 1 · v0.1 · How LLMs work, and your first call
 
-**What I built:** Repo set up with uv; tests and lint pass; the API key loads from .env.
+**What I built:** Repo set up with uv; tests and lint pass; the API key loads from .env. An
+`llm/` client that logs every call to JSONL, strict `max_tokens`, one-line API errors, and
+controlled experiments in `EXPERIMENTS.md`.
 
 **One decision + evidence:** API key instead of identity federation, because the code runs on my laptop
 
@@ -79,6 +81,22 @@ Numbers from the log (Haiku, same 20-token prompt):
 instead of the worktree; `python -m` looks in the current folder, so run from the repo root.
 My own first error handler also leaked a stack trace when a 400 hit a call outside its `try`;
 testing the failure path found it, and a 400 is now caught for the whole run.
+
+### Day 7 · Experiments
+
+**Decision: the client records each call's settings in its log row.** The Day 6 log showed
+tokens and latency but not which run was which, so I couldn't build the results table from it.
+`_call()` fills `settings` itself, so no caller can forget.
+
+My guesses vs the log (details in `EXPERIMENTS.md`):
+- Turn 3 of a chat: I guessed ~90 input tokens, it was 794. History is re-sent, and the
+  350–400-token replies dominate it.
+- Effort high: I guessed more output; 85 and 87 vs a 79–84 spread is "nothing yet" at n = 2.
+- System prompt "one short sentence": I guessed shorter; the visible answer was one sentence,
+  but output tokens doubled (134–176). About 120 tokens never reached the text, most likely
+  hidden reasoning from the conflict with "two sentences" in the prompt (not confirmed).
+
+**What surprised me:** output tokens aren't the text I see, and cost follows output tokens.
 
 ## Week 2 · v0.2 · Prompts, schemas and tools
 
