@@ -12,6 +12,22 @@ This template gives you the plumbing (project config, lint, tests, CI, a
 pre-check script) and none of the build. Every folder that matters is empty
 until the day that fills it.
 
+## Run it
+
+Needs Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/enscengeloglutx/sourcebook.git
+cd sourcebook
+uv sync
+export ANTHROPIC_API_KEY=...          # the one variable; LLM_MODEL defaults to claude-haiku-5-5
+uv run python -m warmups.hello_llm    # a few calls, each logged to logs/calls.jsonl
+uv run python -m warmups.experiments  # Day 7 experiments; results in EXPERIMENTS.md
+```
+
+Every model call goes through `llm/client.py`, which appends one JSON row per call (model,
+settings, stop reason, input and output tokens, latency) to `logs/calls.jsonl`.
+
 ## Start here (Day 1)
 
 1. **Create your repo.** On this page, click **Use this template → Create a new
