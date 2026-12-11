@@ -25,6 +25,8 @@ uv run python -m warmups.hello_llm    # a few calls, each logged to logs/calls.j
 uv run python -m warmups.experiments  # Day 7 experiments; results in EXPERIMENTS.md
 ```
 
+Tested from a fresh clone on 2026-12-11: `uv sync` plus `ANTHROPIC_API_KEY` only.
+
 Every model call goes through `llm/client.py`, which appends one JSON row per call (model,
 settings, stop reason, input and output tokens, latency) to `logs/calls.jsonl`.
 
