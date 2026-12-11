@@ -41,17 +41,29 @@ def _client() -> anthropic.Anthropic:
     return anthropic.Anthropic()
 
 
-def ask(prompt: str, max_tokens: int = 400, allow_truncated: bool = False, **options) -> Reply:
+def ask(prompt: str, **kw) -> Reply:
     """Ask the model once. Raises TruncatedError on a cut-off reply unless allow_truncated."""
+    return _call([{"role": "user", "content": prompt}], **kw)
+
+
+def chat(messages: list[dict], **kw) -> Reply:
+    """Send a whole conversation: the API keeps no state, so every turn is re-sent."""
+    return _call(messages, **kw)
+
+
+def _call(
+    messages: list[dict], max_tokens: int = 400, allow_truncated: bool = False, **options
+) -> Reply:
     start = time.perf_counter()
     resp = _client().messages.create(
         model=MODEL,
         max_tokens=max_tokens,
-        messages=[{"role": "user", "content": prompt}],
+        messages=messages,
         **options,
     )
     latency_ms = round((time.perf_counter() - start) * 1000)
-    _log(resp, latency_ms)  # before the checks: a rejected reply still cost tokens
+    settings = {"max_tokens": max_tokens, **options}  # so each log row says which run it was
+    _log(resp, latency_ms, settings)  # before the checks: a rejected reply still cost tokens
 
     # Read blocks by type, never resp.content[0]: a thinking block can come first.
     text = "".join(b.text for b in resp.content if b.type == "text")
@@ -68,11 +80,12 @@ def ask(prompt: str, max_tokens: int = 400, allow_truncated: bool = False, **opt
     )
 
 
-def _log(resp, latency_ms: int) -> None:
+def _log(resp, latency_ms: int, settings: dict) -> None:
     LOG_PATH.parent.mkdir(exist_ok=True)
     row = {
         "ts": datetime.now(UTC).isoformat(),
         "model": resp.model,  # what actually ran, not what was requested
+        "settings": settings,
         "stop_reason": resp.stop_reason,
         "input_tokens": resp.usage.input_tokens,
         "output_tokens": resp.usage.output_tokens,
