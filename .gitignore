@@ -37,3 +37,6 @@ results/scratch/
 
 # Call logs: output, grows on every run
 logs/
+
+# Claude Code worktrees: separate checkouts, never part of the repo
+.claude/worktrees/

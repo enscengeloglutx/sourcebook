@@ -3,7 +3,7 @@
 import json
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
@@ -33,6 +33,7 @@ class Reply:
     input_tokens: int
     output_tokens: int
     latency_ms: int
+    blocks: list[str] = field(default_factory=list)  # e.g. ["thinking", "text"]
 
 
 @cache
@@ -77,6 +78,7 @@ def _call(
         resp.usage.input_tokens,
         resp.usage.output_tokens,
         latency_ms,
+        [b.type for b in resp.content],
     )
 
 
@@ -90,6 +92,7 @@ def _log(resp, latency_ms: int, settings: dict) -> None:
         "input_tokens": resp.usage.input_tokens,
         "output_tokens": resp.usage.output_tokens,
         "latency_ms": latency_ms,
+        "blocks": [b.type for b in resp.content],  # thinking tokens are billed but not shown
     }
     with LOG_PATH.open("a") as f:  # append: never rewrite earlier rows
         f.write(json.dumps(row) + "\n")

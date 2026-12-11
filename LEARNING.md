@@ -106,6 +106,28 @@ My guesses vs the log (details in `EXPERIMENTS.md`):
 
 **One thing that broke:**
 
+### Day 8 · Prompt basics (tutorial chapters 1–3)
+
+Three reusable rules, one per chapter, each from a prediction that turned out wrong:
+
+1. **Structure: read the reply by block type, never `content[0]`.** Rules for the whole
+   conversation go in the system prompt, turns go in `messages` as `{role, content}`. I didn't
+   predict that some system prompts make this model think first: the tutorial's
+   `content[0].text` crashed with `'ThinkingBlock' object has no attribute 'text'`.
+2. **Clarity: say exactly the output you need, in the words a program will check.** "Act like a
+   3-year-old" gave "SO big" and failed a grader looking for "soo"; naming the words passed 3/3.
+   "Only the full name, no punctuation" got exactly `Michael Jordan` 3/3. Leave room in
+   `max_tokens`: a 1,815-word story used 3,870 of 4,000 tokens, most of it thinking.
+3. **Roles: a role gives context, so use it to pick the meaning you want.** My old prompt
+   answered "temperature" as physics 6/6; the system prompt's role ("explains AI concepts to
+   developers") made it the LLM setting 6/6. A role doesn't make the model smarter: the logic
+   puzzle was right with or without "logic bot", and "careful math teacher" alone opened with
+   the wrong verdict before correcting itself. Ask for the reasoning before the verdict.
+
+**What else surprised me:** a grader can be wrong both ways. In exercise 3.1, an answer that
+opened "Yes, the solution is correct" passed (the word "incorrect" came later), and a right
+answer starting "**Incorrect.**" failed (capital I). Read the outputs, not just the score.
+
 ## Week 3 · v0.3 · RAG
 
 **What I built:**
