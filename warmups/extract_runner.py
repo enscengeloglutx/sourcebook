@@ -69,7 +69,7 @@ def run() -> None:
                 sample = reply.text
         print(f"  {trial['id']:<13} parses {parsed}/{RUNS}  matches {matched}/{RUNS}")
         if sample:
-            print("      e.g. " + sample.replace("\n", " ⏎ ")[:150])
+            print("      e.g. " + sample.replace("\n", " ⏎ ")[:300])
     secs = time.perf_counter() - start
     print(
         f"  calls {totals['calls']}  output tokens {totals['out']}"
