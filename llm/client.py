@@ -34,6 +34,7 @@ class Reply:
     output_tokens: int
     latency_ms: int
     blocks: list[str] = field(default_factory=list)  # e.g. ["thinking", "text"]
+    thinking_tokens: int | None = None  # part of output_tokens; None = not reported
 
 
 @cache
@@ -53,8 +54,15 @@ def chat(messages: list[dict], **kw) -> Reply:
 
 
 def _call(
-    messages: list[dict], max_tokens: int = 400, allow_truncated: bool = False, **options
+    messages: list[dict],
+    max_tokens: int = 400,
+    allow_truncated: bool = False,
+    effort: str | None = None,
+    **options,
 ) -> Reply:
+    # effort: low | medium | high | xhigh | max; None = the model's default (medium on Haiku 5.5)
+    if effort:
+        options["output_config"] = {"effort": effort}
     start = time.perf_counter()
     resp = _client().messages.create(
         model=MODEL,
@@ -79,7 +87,14 @@ def _call(
         resp.usage.output_tokens,
         latency_ms,
         [b.type for b in resp.content],
+        _thinking_tokens(resp),
     )
+
+
+def _thinking_tokens(resp) -> int | None:
+    """Tokens spent reasoning before the reply: billed, never shown."""
+    details = resp.usage.output_tokens_details
+    return details.thinking_tokens if details else None
 
 
 def _log(resp, latency_ms: int, settings: dict) -> None:
@@ -91,6 +106,7 @@ def _log(resp, latency_ms: int, settings: dict) -> None:
         "stop_reason": resp.stop_reason,
         "input_tokens": resp.usage.input_tokens,
         "output_tokens": resp.usage.output_tokens,
+        "thinking_tokens": _thinking_tokens(resp),
         "latency_ms": latency_ms,
         "blocks": [b.type for b in resp.content],  # thinking tokens are billed but not shown
     }
