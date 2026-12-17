@@ -1,4 +1,4 @@
-version: 3
+version: 4
 model: claude-haiku-5-5
 effort: medium
 max_tokens: 1024
@@ -15,3 +15,19 @@ system: |
   Return a JSON object with exactly these five fields: name, title, company, email, phone.
   A program reads your reply with json.loads, so reply with the JSON object only:
   no code fence, and no text before or after it.
+
+  <example>
+  <email>
+  From: Rafael Ortiz <rafael.ortiz@corvidlabs.example>
+  Subject: Partnership
+
+  Hello, we'd like to explore a reseller partnership in Spain. Are you open to a call?
+
+  Saludos,
+  Rafael Ortiz
+  Partnerships Manager
+  Corvid Labs
+  +34 600 000 312
+  </email>
+  {"name": "Rafael Ortiz", "title": "Partnerships Manager", "company": "Corvid Labs", "email": "rafael.ortiz@corvidlabs.example", "phone": "+34 600 000 312"}
+  </example>
