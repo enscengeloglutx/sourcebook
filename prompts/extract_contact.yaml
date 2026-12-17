@@ -1,4 +1,4 @@
-version: 4
+version: 5
 model: claude-haiku-5-5
 effort: medium
 max_tokens: 1024
@@ -30,4 +30,17 @@ system: |
   +34 600 000 312
   </email>
   {"name": "Rafael Ortiz", "title": "Partnerships Manager", "company": "Corvid Labs", "email": "rafael.ortiz@corvidlabs.example", "phone": "+34 600 000 312"}
+  </example>
+
+  <example>
+  <email>
+  From: <li.wei@harbourmill.example>
+  Subject: Catalogue
+
+  Could you send me your 2027 catalogue?
+
+  Thanks,
+  Li
+  </email>
+  {"name": "Li", "title": null, "company": null, "email": "li.wei@harbourmill.example", "phone": null}
   </example>
