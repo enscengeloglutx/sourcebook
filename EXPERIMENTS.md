@@ -134,6 +134,7 @@ field for field. Model claude-haiku-5-5.
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | v1 | baseline: role, context, one rule, format | medium | 1/25 | 1/25 | 1/5 | 0/5 | 0/5 | 0/5 | 0/5 | 3,986 | 1,884 | 28 |
 | v2 | + "a program reads your reply with json.loads: no fence, no text around it" | medium | 25/25 | 15/25 | 5/5 | 0/5 | 5/5 | 0/5 | 5/5 | 3,272 | 1,591 | 27 |
+| v2 + tags | runner wraps each email in `<email>` tags; prompt unchanged | medium | 25/25 | 21/25 | 5/5 | 1/5 | 5/5 | 5/5 | 5/5 | 4,124 | 2,440 | 28 |
 
 Per-email cells are matches out of 5.
 
@@ -149,3 +150,10 @@ content can be scored: 15/25. Two emails fail on every run. **forward** returns
 call returned the correct `null`, so it is not every time. The runner now prints 300
 characters. **first-name** matched 5/5: unlike the video's run, the model did not guess a
 surname or company from the address. 25/25 parsing is a count, not a guarantee.
+
+**v2 + tags:** the prompt did not change, only the input: each email now sits between
+`<email>` tags. forward moved 0/5 → 1/5: four runs still returned `"phone": null`, obeying
+Dana. A boundary shows where the email is, not what to do with the words inside it.
+no-phone moved 0/5 → 5/5, but I can't credit the tags: in v2 the failing value was never
+seen, and one untagged extra call already returned `null`, so that email varies from run to
+run. Thinking rose from 1,591 to 2,440 tokens.

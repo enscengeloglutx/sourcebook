@@ -1,6 +1,6 @@
 """Offline checks for the extractor runner: the ruler must be right before its numbers count."""
 
-from warmups.extract_runner import PROMPT, TRIALS, load, matches, parse
+from warmups.extract_runner import PROMPT, TRIALS, load, matches, parse, wrap
 
 FIELDS = {"name", "title", "company", "email", "phone"}
 
@@ -36,3 +36,7 @@ def test_files_load_with_the_five_fields():
     assert len(trials) == 5
     for trial in trials:
         assert set(trial["expected"]) == FIELDS
+
+
+def test_wrap_puts_the_email_between_tags():
+    assert wrap("Hi,\nBest, Jo\n") == "<email>\nHi,\nBest, Jo\n</email>"
