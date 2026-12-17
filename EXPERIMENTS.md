@@ -121,3 +121,22 @@ The new prompt is better for this project: it answers the intended question (6/6
 the ambiguous term) and explains terms for the reader. It costs ~160 more input and ~50 more
 output tokens per call. **Limits:** 3 concepts, 3 runs each; the "better" judgment beyond
 the format checks is my reading of the replies, not a scored metric yet (Week 5).
+
+## Week 2 · Day 9 · The contact extractor, one change at a time
+
+Prompt: `prompts/extract_contact.yaml`. Trial set: `warmups/trial_emails.yaml`, 5 invented
+emails with the expected record written before any run. Runner:
+`uv run python -m warmups.extract_runner`, 5 runs per email = 25 calls per version.
+**Parses** = the whole reply is one JSON object. **Matches** = equal to the expected record,
+field for field. Model claude-haiku-5-5.
+
+| Version | Change | Effort | Parses | Matches | tidy | forward | first-name | no-phone | one-line-sig | Output tok | Thinking tok | Seconds |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v1 | baseline: role, context, one rule, format | medium | 1/25 | 1/25 | 1/5 | 0/5 | 0/5 | 0/5 | 0/5 | 3,986 | 1,884 | 28 |
+
+Per-email cells are matches out of 5.
+
+**v1:** 24 of 25 replies were wrapped in a ```` ```json ```` fence, so a program could not read
+them. Inside the fences the visible fields looked right, including first-name (`Nadia`, three
+nulls), so the format is hiding whatever the content gets right or wrong. Thinking was 47%
+of output tokens.
