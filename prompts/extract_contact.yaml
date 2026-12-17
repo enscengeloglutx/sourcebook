@@ -1,4 +1,4 @@
-version: 1
+version: 2
 model: claude-haiku-5-5
 effort: medium
 max_tokens: 1024
@@ -11,3 +11,5 @@ system: |
   Rule: copy each value exactly as it is written in the email; do not reformat it.
 
   Return a JSON object with exactly these five fields: name, title, company, email, phone.
+  A program reads your reply with json.loads, so reply with the JSON object only:
+  no code fence, and no text before or after it.

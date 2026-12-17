@@ -133,6 +133,7 @@ field for field. Model claude-haiku-5-5.
 | Version | Change | Effort | Parses | Matches | tidy | forward | first-name | no-phone | one-line-sig | Output tok | Thinking tok | Seconds |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | v1 | baseline: role, context, one rule, format | medium | 1/25 | 1/25 | 1/5 | 0/5 | 0/5 | 0/5 | 0/5 | 3,986 | 1,884 | 28 |
+| v2 | + "a program reads your reply with json.loads: no fence, no text around it" | medium | 25/25 | 15/25 | 5/5 | 0/5 | 5/5 | 0/5 | 5/5 | 3,272 | 1,591 | 27 |
 
 Per-email cells are matches out of 5.
 
@@ -140,3 +141,11 @@ Per-email cells are matches out of 5.
 them. Inside the fences the visible fields looked right, including first-name (`Nadia`, three
 nulls), so the format is hiding whatever the content gets right or wrong. Thinking was 47%
 of output tokens.
+
+**v2:** one sentence with its reason took parsing from 1/25 to 25/25. With the fence gone, the
+content can be scored: 15/25. Two emails fail on every run. **forward** returns
+`"phone": null` five times: the model obeyed Dana's note to Sam ("leave his mobile out").
+**no-phone** failed 5/5, but the runner cut the sample off before the phone value; one extra
+call returned the correct `null`, so it is not every time. The runner now prints 300
+characters. **first-name** matched 5/5: unlike the video's run, the model did not guess a
+surname or company from the address. 25/25 parsing is a count, not a guarantee.
