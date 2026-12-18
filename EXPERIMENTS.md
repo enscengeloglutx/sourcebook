@@ -230,3 +230,38 @@ email won. Low was cheaper (2,139 vs 3,392 output tokens, −37%) and 7 s faster
 low does not stay. The prompt goes back to v7 (`git restore`); this row stays as the reason
 the effort line says medium. Predictions: forward holds (wrong); thinking lower (right: 1,672
 → 455); faster but not by much (right: 28 s → 21 s).
+
+## Week 2 · Day 9 · "Think step by step" vs effort
+
+One multi-step question with one right answer, worked out by hand first: a 200,000-token
+window, minus a 766-token system prompt, 1,024 reserved for the reply and a 2,000 safety
+margin, leaves 196,210; at 340 tokens per email that is 577.09, so **577** whole emails.
+Asked two ways (plain, ending "Reply with the number only."; or ending "Think step by
+step."), at two effort levels, 5 runs each = 20 calls. `uv run python -m warmups.reasoning_test`.
+Medians per row.
+
+| Way | Effort | Correct | Number only | Thinking tok | Output tok | Seconds |
+|---|---|---:|---:|---:|---:|---:|
+| plain | low | 4/5 | 0/5 | 0 | 53 | 0.9 |
+| plain | high | 5/5 | **5/5** | 76 | 79 | 0.9 |
+| step by step | low | 5/5 | 0/5 | 0 | 270 | 1.4 |
+| step by step | high | 5/5 | 0/5 | 117 | 369 | 2.0 |
+
+- **Only plain at high effort gave a reply a program can read:** the number alone, 5/5. Its
+  working went into the thinking (median 76 tokens, never shown), and the visible reply was `577`.
+- **Plain at low effort ignored "number only" every time:** with no thinking (0 tokens), the
+  model worked the sum out in the reply itself ("let me compute carefully … 577"). One of the
+  five ended on a wrong answer, the only miss in 20 calls. My prediction (the working, then the
+  number) was right.
+- **"Think step by step" wrote the steps into the reply at both levels.** At high effort it pays
+  twice: it thinks (117) and then writes the steps out anyway (369 output tokens median, the
+  most expensive row, for the same answer as plain/high's 79).
+- **Rule of thumb for a model that can think:** state the task plainly, say what done looks
+  like, and set an effort at which it actually thinks. "Think step by step" was written for
+  models that could only reason out loud; here it only moved the working into the reply.
+- **Grader bug, caught and fixed:** the first run graded "correct" by the *last* number in the
+  reply, and scored step by step 2/5 at both levels. Reading the replies showed they all said
+  577 and then added a check ("… leaving 30 tokens unused"), so the grader read 30. The grader
+  now asks whether 577 appears as a whole number, and prints one reply per row to check by eye.
+  The first run's number-only and token columns were right; its correct column was not.
+- Five runs a row: these are observations, not rates.
