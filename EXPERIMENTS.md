@@ -139,6 +139,7 @@ field for field. Model claude-haiku-5-5.
 | v4 | + one example, every field filled (video's v5) | medium | 25/25 | 14/25 | 5/5 | 3/5 | 1/5 | 0/5 | 5/5 | 3,109 | 1,370 | 23 |
 | v5 | + a second, different example: short, first name only, three nulls (video's v6) | medium | 25/25 | 24/25 | 5/5 | 4/5 | 5/5 | 5/5 | 5/5 | 3,084 | 1,359 | 25 |
 | v6 | + rule "a missing field is null" with its reason (a guess gets stored as a fact) (video's v7) | medium | 25/25 | 24/25 | 5/5 | 4/5 | 5/5 | 5/5 | 5/5 | 2,971 | 1,246 | 24 |
+| v7 | + "copy the value only, without its label" (invented `Tel:` example) and the reason | medium | 25/25 | 25/25 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 3,392 | 1,672 | 28 |
 
 Per-email cells are matches out of 5.
 
@@ -192,3 +193,17 @@ fixed nothing new: forward still kept the `Mobile:` label on 1 of 5 runs. Unlike
 v7, forward did not drop. The site requires this rule, and here it costs nothing in matches.
 Predictions: label stays (right); something breaks (wrong); thinking goes up (wrong, it fell
 from 1,359 to 1,246).
+
+**v7:** a rule for labels, shown with an invented number (`Tel: +44 7700 900999`, not
+forward's own) and given a reason (a program dials the phone as stored), took forward from
+4/5 to 5/5. This failure was mine, not the video's: "copy exactly as written" left unclear
+where a value starts. 25/25 on five invented emails is a count, not a guarantee.
+
+**What the prompt costs per call** (input tokens for the tidy email, from `logs/calls.jsonl`):
+
+| v1 | v2 | v2 + tags | v3 | v4 | v5 | v6 | v7 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 256 | 295 | 303 | 336 | 544 | 654 | 704 | 766 |
+
+The prompt tripled in size, and the two examples are most of the growth (+318 tokens). Rules
+and examples ride along on every call, so each one has to earn its place with a run.

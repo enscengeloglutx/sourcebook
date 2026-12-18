@@ -1,4 +1,4 @@
-version: 6
+version: 7
 model: claude-haiku-5-5
 effort: medium
 max_tokens: 1024
@@ -9,6 +9,8 @@ system: |
   colleague passes on a message from someone outside the company.
 
   Rule: copy each value exactly as it is written in the email; do not reformat it.
+  Copy the value only, without its label: for "Tel: +44 7700 900999" the phone is
+  "+44 7700 900999". A program dials the phone and writes to the email exactly as stored.
   A missing field is null. Never fill a field with a guess, such as a surname or a
   company worked out from the email address: the address book would store the guess
   as a fact.
