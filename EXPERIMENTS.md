@@ -265,3 +265,18 @@ Medians per row.
   now asks whether 577 appears as a whole number, and prints one reply per row to check by eye.
   The first run's number-only and token columns were right; its correct column was not.
 - Five runs a row: these are observations, not rates.
+
+## Week 2 · Day 10 · Structured outputs
+
+Same runner (`uv run python -m warmups.extract_runner`), now 6 emails × 5 runs = 30 calls.
+New trial: **empty**, an email with nothing in it, expected to give five nulls.
+
+| Version | Change | Effort | Parses | Matches | tidy | forward | first-name | no-phone | one-line-sig | empty | Output tok | Thinking tok | Seconds |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v7 | Day 9's prompt, + empty trial; no schema | medium | 28/30 | 28/30 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 3/5 | 3,353 | 1,440 | 25 |
+
+**v7 + empty:** 2 of 5 replies explained before the record ("The email block you sent is
+empty, so there are no contact details to extract. All five fields are null:" then the
+JSON). Right record, wrong shape: a parser throws it away. The 200+ replies that parsed
+since v2 were an honest count; none of them was an empty email. A sentence in a prompt is a
+request, and an unusual input can outweigh it. (The video's run: 0/5.)

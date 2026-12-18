@@ -114,3 +114,14 @@
     company: Ferreira Design Studio
     email: tomas@ferreira-design.example
     phone: (555) 010-4417
+
+- id: empty
+  why: An email with nothing in it (a blank forward, a bug upstream). There is no
+    contact, so every field is expected null, and the reply must still be a record.
+  email: ""
+  expected:
+    name: null
+    title: null
+    company: null
+    email: null
+    phone: null
