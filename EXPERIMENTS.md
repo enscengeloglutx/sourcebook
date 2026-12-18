@@ -140,6 +140,7 @@ field for field. Model claude-haiku-5-5.
 | v5 | + a second, different example: short, first name only, three nulls (video's v6) | medium | 25/25 | 24/25 | 5/5 | 4/5 | 5/5 | 5/5 | 5/5 | 3,084 | 1,359 | 25 |
 | v6 | + rule "a missing field is null" with its reason (a guess gets stored as a fact) (video's v7) | medium | 25/25 | 24/25 | 5/5 | 4/5 | 5/5 | 5/5 | 5/5 | 2,971 | 1,246 | 24 |
 | v7 | + "copy the value only, without its label" (invented `Tel:` example) and the reason | medium | 25/25 | 25/25 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 3,392 | 1,672 | 28 |
+| v8 | only `effort: medium` → `low` — **reverted** | low | 25/25 | 21/25 | 5/5 | 1/5 | 5/5 | 5/5 | 5/5 | 2,139 | 455 | 21 |
 
 Per-email cells are matches out of 5.
 
@@ -207,3 +208,25 @@ where a value starts. 25/25 on five invented emails is a count, not a guarantee.
 
 The prompt tripled in size, and the two examples are most of the growth (+318 tokens). Rules
 and examples ride along on every call, so each one has to earn its place with a run.
+
+**v8 plan, written before the run:** change only `effort: medium` → `effort: low`. Low is
+cheaper and faster. **Rule:** low stays only if no email matches less often than it did at
+medium (v7: 5/5 on every email). **Watch:** forward, the one email that needs judgement
+(Dana's note is not for the extractor) rather than copying.
+
+**v8 result:** forward fell from 5/5 to 1/5, and the misses returned `"phone": null`, obeying
+Dana's note again. The other four emails did not notice. Thinking per forward run, from
+`logs/calls.jsonl`:
+
+| | forward thinking tokens, run by run | forward matches | calls with no thinking (all emails) |
+|---|---|---:|---:|
+| v7, medium | 316, 261, 352, 391, 352 | 5/5 | 20/25 |
+| v8, low | 0, 0, 0, 455, 0 | 1/5 | 24/25 |
+
+At medium the model thought only where it was needed: on forward, every time, and on nothing
+else. At low it skipped thinking on forward four times, and without thinking the note in the
+email won. Low was cheaper (2,139 vs 3,392 output tokens, −37%) and 7 s faster over 25 calls.
+**Applying the rule written before the run:** forward matched less often than at medium, so
+low does not stay. The prompt goes back to v7 (`git restore`); this row stays as the reason
+the effort line says medium. Predictions: forward holds (wrong); thinking lower (right: 1,672
+→ 455); faster but not by much (right: 28 s → 21 s).
