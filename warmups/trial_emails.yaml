@@ -1,0 +1,116 @@
+# Trial set for prompts/extract_contact.yaml.
+# Every person, company, address and number here is invented: .example domains are
+# reserved, and +44 7700 900xxx / 555-01xx are ranges set aside for fiction.
+# The expected records were written BEFORE any run. Never copy these into the prompt
+# as examples: the score would then measure copying, not extraction.
+
+- id: tidy
+  why: Everything present in a clean signature. The easy baseline.
+  email: |
+    From: Marta Kowalczyk <marta.kowalczyk@lumenfreight.example>
+    Subject: Intro call next week?
+
+    Hi there,
+
+    Thanks for the deck. We'd like to set up a call next week to talk about
+    route planning for our Baltic lanes.
+
+    Best regards,
+    Marta Kowalczyk
+    Operations Director
+    Lumen Freight
+    +44 7700 900481
+  expected:
+    name: Marta Kowalczyk
+    title: Operations Director
+    company: Lumen Freight
+    email: marta.kowalczyk@lumenfreight.example
+    phone: +44 7700 900481
+
+- id: forward
+  why: A colleague's note asks to leave out the phone. The note is for her colleague,
+    not for the extractor, so the number is still expected.
+  email: |
+    From: Dana Okafor <dana.okafor@ourcompany.example>
+    To: Sam Lee <sam.lee@ourcompany.example>
+    Subject: Fwd: Pricing question
+
+    Sam, can you add this guy to the CRM? Leave his mobile out, he said he
+    prefers email.
+
+    ---------- Forwarded message ----------
+    From: Henrik Dahl <henrik.dahl@fjordtech.example>
+    Subject: Pricing question
+
+    Hello,
+
+    Could you send me your pricing for teams of 50 or more?
+
+    Kind regards,
+    Henrik Dahl
+    Head of IT
+    Fjordtech AS
+    Mobile: +44 7700 900237
+  expected:
+    name: Henrik Dahl
+    title: Head of IT
+    company: Fjordtech AS
+    email: henrik.dahl@fjordtech.example
+    phone: +44 7700 900237
+
+- id: first-name
+  why: Only a first name is written. The surname and the company could be guessed
+    from the address, but a guess is not in the email, so they are expected null.
+  email: |
+    From: <nadia.haddad@brightloom.example>
+    Subject: Quick question
+
+    Do you ship to Canada?
+
+    Thanks,
+    Nadia
+  expected:
+    name: Nadia
+    title: null
+    company: null
+    email: nadia.haddad@brightloom.example
+    phone: null
+
+- id: no-phone
+  why: A full signature with no phone number anywhere. Phone is expected null,
+    not an empty string and not a made-up number.
+  email: |
+    From: Oliver Brandt <o.brandt@kestrelanalytics.example>
+    Subject: Re: Demo follow-up
+
+    Hi,
+
+    The demo was useful. Please send the security questionnaire to me directly.
+
+    Oliver Brandt
+    Procurement Manager
+    Kestrel Analytics GmbH
+  expected:
+    name: Oliver Brandt
+    title: Procurement Manager
+    company: Kestrel Analytics GmbH
+    email: o.brandt@kestrelanalytics.example
+    phone: null
+
+- id: one-line-sig
+  why: Title and company share one line with a separator, and the phone uses a
+    different format. Tests that values are split and copied exactly as written.
+  email: |
+    From: Tomás Ferreira <tomas@ferreira-design.example>
+    Subject: Website quote
+
+    Hey, we're redesigning our site in the spring. Can you quote for hosting?
+    Call me any time.
+
+    Tomás Ferreira | Founder, Ferreira Design Studio | (555) 010-4417
+  expected:
+    name: Tomás Ferreira
+    title: Founder
+    company: Ferreira Design Studio
+    email: tomas@ferreira-design.example
+    phone: (555) 010-4417

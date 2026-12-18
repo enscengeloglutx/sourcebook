@@ -8,6 +8,7 @@ dependencies = [
     "anthropic>=2.8.0",
     "pydantic>=2.14.3",
     "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.5",
 ]
 
 [dependency-groups]

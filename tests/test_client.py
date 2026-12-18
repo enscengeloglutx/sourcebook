@@ -1,0 +1,54 @@
+"""Offline checks for llm.client: a fake API, no key, no cost."""
+
+from types import SimpleNamespace as NS
+
+import llm.client as client
+
+
+def fake_response(thinking=None):
+    details = NS(thinking_tokens=thinking) if thinking is not None else None
+    return NS(
+        model="claude-haiku-5-5",
+        stop_reason="end_turn",
+        content=[NS(type="thinking"), NS(type="text", text="42")],
+        usage=NS(input_tokens=10, output_tokens=50, output_tokens_details=details),
+    )
+
+
+def setup_fake(monkeypatch, tmp_path, resp):
+    sent = {}
+
+    class FakeMessages:
+        def create(self, **kw):
+            sent.update(kw)
+            return resp
+
+    monkeypatch.setattr(client, "_client", lambda: NS(messages=FakeMessages()))
+    monkeypatch.setattr(client, "LOG_PATH", tmp_path / "calls.jsonl")  # never the real log
+    return sent
+
+
+def test_effort_is_sent_as_output_config(monkeypatch, tmp_path):
+    sent = setup_fake(monkeypatch, tmp_path, fake_response(thinking=30))
+    client.ask("hi", effort="low")
+    assert sent["output_config"] == {"effort": "low"}
+
+
+def test_no_effort_sends_no_output_config(monkeypatch, tmp_path):
+    sent = setup_fake(monkeypatch, tmp_path, fake_response())
+    client.ask("hi")
+    assert "output_config" not in sent
+
+
+def test_thinking_tokens_reach_reply_and_log(monkeypatch, tmp_path):
+    setup_fake(monkeypatch, tmp_path, fake_response(thinking=30))
+    reply = client.ask("hi", effort="high")
+    row = (tmp_path / "calls.jsonl").read_text()
+    assert reply.thinking_tokens == 30
+    assert '"thinking_tokens": 30' in row
+    assert '"effort": "high"' in row
+
+
+def test_missing_details_means_unknown_not_zero(monkeypatch, tmp_path):
+    setup_fake(monkeypatch, tmp_path, fake_response(thinking=None))
+    assert client.ask("hi").thinking_tokens is None
