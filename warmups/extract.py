@@ -4,8 +4,15 @@ uv run python -m warmups.extract
 """
 
 import json
+from pathlib import Path
 
+import yaml
 from pydantic import BaseModel, ConfigDict
+
+from llm.client import send, text_of
+from warmups.signatures import SIGNATURES
+
+PROMPT = Path(__file__).resolve().parents[1] / "prompts" / "extract_contact.yaml"
 
 
 class Contact(BaseModel):
@@ -31,6 +38,19 @@ def settings(cfg: dict) -> dict:
     }
 
 
+def extract(cfg: dict, text: str) -> Contact:
+    """One email in, one validated record out."""
+    message = {"role": "user", "content": f"<email>\n{text}\n</email>"}
+    resp = send([message], **settings(cfg))
+    return Contact.model_validate_json(text_of(resp))
+
+
+def main() -> None:
+    cfg = yaml.safe_load(PROMPT.read_text())
+    for name, text in SIGNATURES.items():
+        contact = extract(cfg, text)
+        print(f"{name}: {json.dumps(contact.model_dump(), ensure_ascii=False)}")
+
+
 if __name__ == "__main__":
-    # Temporary: let the class describe itself, so we can read the schema it sends.
-    print(json.dumps(Contact.model_json_schema(), indent=2))
+    main()

@@ -58,3 +58,14 @@ def test_effort_keeps_a_format_sent_beside_it(monkeypatch, tmp_path):
     sent = setup_fake(monkeypatch, tmp_path, fake_response())
     client.ask("hi", effort="medium", output_config={"format": {"type": "json_schema"}})
     assert sent["output_config"] == {"format": {"type": "json_schema"}, "effort": "medium"}
+
+
+def test_send_returns_the_whole_response_and_logs_it(monkeypatch, tmp_path):
+    resp = fake_response(thinking=5)
+    setup_fake(monkeypatch, tmp_path, resp)
+    assert client.send([{"role": "user", "content": "hi"}]) is resp
+    assert (tmp_path / "calls.jsonl").read_text().count("\n") == 1
+
+
+def test_text_of_skips_thinking_blocks():
+    assert client.text_of(fake_response()) == "42"

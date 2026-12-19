@@ -53,13 +53,9 @@ def chat(messages: list[dict], **kw) -> Reply:
     return _call(messages, **kw)
 
 
-def _call(
-    messages: list[dict],
-    max_tokens: int = 400,
-    allow_truncated: bool = False,
-    effort: str | None = None,
-    **options,
-) -> Reply:
+def send(messages: list[dict], max_tokens: int = 400, effort: str | None = None, **options):
+    """Sends a whole conversation and returns the whole response, stop reason included.
+    No checks here: the caller reads stop_reason and decides what a cut-off reply means."""
     # effort: low | medium | high | xhigh | max; None = the model's default (medium on Haiku 5.5)
     if effort:  # merge, so a format sent in output_config is kept beside the effort
         options["output_config"] = {**options.get("output_config", {}), "effort": effort}
@@ -72,10 +68,25 @@ def _call(
     )
     latency_ms = round((time.perf_counter() - start) * 1000)
     settings = {"max_tokens": max_tokens, **options}  # so each log row says which run it was
-    _log(resp, latency_ms, settings)  # before the checks: a rejected reply still cost tokens
+    _log(resp, latency_ms, settings)  # every call is logged, whatever happens next
+    u = resp.usage
+    print(f"[{resp.stop_reason}] in={u.input_tokens} out={u.output_tokens}")
+    return resp
 
-    # Read blocks by type, never resp.content[0]: a thinking block can come first.
-    text = "".join(b.text for b in resp.content if b.type == "text")
+
+def text_of(resp) -> str:
+    """The reply's text. Read blocks by type, never resp.content[0]: thinking can come first."""
+    return "".join(b.text for b in resp.content if b.type == "text")
+
+
+def _call(
+    messages: list[dict], max_tokens: int = 400, allow_truncated: bool = False, **options
+) -> Reply:
+    """send(), plus Week 1's checks, returned as a Reply."""
+    start = time.perf_counter()
+    resp = send(messages, max_tokens, **options)
+    latency_ms = round((time.perf_counter() - start) * 1000)
+    text = text_of(resp)
     if not text.strip():
         raise EmptyAnswerError(f"no text in reply (stop_reason={resp.stop_reason})")
     if resp.stop_reason == "max_tokens" and not allow_truncated:

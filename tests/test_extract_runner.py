@@ -40,3 +40,17 @@ def test_files_load_with_the_five_fields():
 
 def test_wrap_puts_the_email_between_tags():
     assert wrap("Hi,\nBest, Jo\n") == "<email>\nHi,\nBest, Jo\n</email>"
+
+
+def test_contact_needs_all_five_keys_and_no_others():
+    import pytest
+    from pydantic import ValidationError
+
+    from warmups.extract import Contact
+
+    ok = '{"name": "A", "title": null, "company": null, "email": null, "phone": null}'
+    assert Contact.model_validate_json(ok).name == "A"
+    with pytest.raises(ValidationError):  # phone key missing
+        Contact.model_validate_json('{"name": "A", "title": null, "company": null, "email": null}')
+    with pytest.raises(ValidationError):  # a sixth key
+        Contact.model_validate_json(ok[:-1] + ', "notes": "x"}')
