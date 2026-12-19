@@ -300,3 +300,13 @@ runs (440, 252, 0, 0, 0; at v7 + schema it thought every run) and still matched 
 a forward run without thinking obeyed Dana's note; here it didn't. One run of 5 is too few to
 say why. My prediction (input tokens go up) was wrong: the system prompt rides on every call,
 so a shorter prompt is cheaper.
+
+**Cut off on purpose (`max_tokens: 40`, not committed; a full record took 55–342 here).**
+Without a stop check, the first reply crashed the run: `Contact.model_validate_json` got
+`{"name": "Ines Moreau", … "email": "ines@` and raised "EOF while parsing a string". The
+schema shapes every token that is written; it can't make the model finish. The status line
+said `[max_tokens]` before the parse, and nothing read it. With `NoRecord` (stop_reason checked
+before the parse): 5/5 `no record (max_tokens)`, no crash. The log shows two kinds of cut:
+no-number, extension and two-numbers were cut inside the JSON (text only, 0 thinking);
+**typo and thread spent all 40 tokens thinking and wrote no JSON at all** (the two that need
+judgement). Thinking counts toward the cap.

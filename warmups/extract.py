@@ -38,17 +38,27 @@ def settings(cfg: dict) -> dict:
     }
 
 
+class NoRecord(Exception):
+    """The reply holds no whole record: the model refused, or it was cut off."""
+
+
 def extract(cfg: dict, text: str) -> Contact:
     """One email in, one validated record out."""
     message = {"role": "user", "content": f"<email>\n{text}\n</email>"}
     resp = send([message], **settings(cfg))
+    if resp.stop_reason in ("refusal", "max_tokens"):
+        raise NoRecord(resp.stop_reason)  # there is no whole reply to parse
     return Contact.model_validate_json(text_of(resp))
 
 
 def main() -> None:
     cfg = yaml.safe_load(PROMPT.read_text())
     for name, text in SIGNATURES.items():
-        contact = extract(cfg, text)
+        try:
+            contact = extract(cfg, text)
+        except NoRecord as stop:
+            print(f"{name}: no record ({stop})")
+            continue
         print(f"{name}: {json.dumps(contact.model_dump(), ensure_ascii=False)}")
 
 
