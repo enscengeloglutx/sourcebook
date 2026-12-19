@@ -275,6 +275,7 @@ New trial: **empty**, an email with nothing in it, expected to give five nulls.
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | v7 | Day 9's prompt, + empty trial; no schema | medium | 28/30 | 28/30 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 3/5 | 3,353 | 1,440 | 25 |
 | v7 + schema | `Contact.model_json_schema()` sent in `output_config.format`; prompt unchanged | medium | **30/30** | **30/30** | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | **5/5** | 3,484 | 1,619 | 35 |
+| v9 | − v2's "a program reads your reply… no code fence" sentence (the schema does that job); 8 skipped, it was the reverted low-effort try | medium | 30/30 | 30/30 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 2,557 | 692 | 25 |
 
 **v7 + empty:** 2 of 5 replies explained before the record ("The email block you sent is
 empty, so there are no contact details to extract. All five fields are null:" then the
@@ -292,3 +293,10 @@ picks one. Forward 5/5 too, but a schema can't make the model read a thread bett
 and empty 636 → 1,156, on every call: the API adds its own instructions describing the format.
 The first call took 2.2 s against a median of 0.9 s: the API compiles the schema once and
 caches it. Total time 25 s → 35 s.
+
+**v9:** still 30/30, and each call is **39 input tokens lighter** (tidy 1,286 → 1,247). Output
+fell 3,484 → 2,557 and thinking 1,619 → 692. Worth watching: forward thought on only 2 of 5
+runs (440, 252, 0, 0, 0; at v7 + schema it thought every run) and still matched 5/5. On Day 9
+a forward run without thinking obeyed Dana's note; here it didn't. One run of 5 is too few to
+say why. My prediction (input tokens go up) was wrong: the system prompt rides on every call,
+so a shorter prompt is cheaper.
