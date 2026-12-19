@@ -310,3 +310,10 @@ before the parse): 5/5 `no record (max_tokens)`, no crash. The log shows two kin
 no-number, extension and two-numbers were cut inside the JSON (text only, 0 thinking);
 **typo and thread spent all 40 tokens thinking and wrote no JSON at all** (the two that need
 judgement). Thinking counts toward the cap.
+
+**Meaning checks (`check()`, flags to `logs/flags.jsonl`).** Five valid records, two flags:
+extension (`ext. 2093`: 4 digits, fewer than MIN_DIGITS = 7) and typo (`cedarloop,example`:
+no dot in the domain). Both records stay as the email had them; the flag says why a person
+should look. Not flagged, and can't be by a rule: two-numbers (the office line was picked;
+nothing says the mobile was wanted) and thread (Owen this run; Hana would pass every check
+too). Valid isn't right, and plausible isn't right either.
