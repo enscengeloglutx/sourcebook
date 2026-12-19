@@ -173,6 +173,39 @@ comments its settings; mine only names the fields, so defining them is worth cop
 has what theirs doesn't need: examples, a data-vs-instructions rule, null and label rules.
 Theirs says `effort: low` and mine says medium: different task, and I measured mine.
 
+### Day 10 · Structured outputs
+
+Gave the record a shape the API enforces: a Pydantic `Contact` class (five `str | None`
+fields, no defaults, `extra="forbid"`) whose JSON Schema goes with every call in
+`output_config.format`. `warmups/extract.py` turns five messy signatures into validated
+records, checks `stop_reason` first and flags what code can judge. Rules I'll reuse:
+
+1. **A sentence in a prompt is a request; a schema is a guarantee.** v7's "no text around
+   the JSON" held 200+ times, then an empty email got an explanation first (3/5 parsed).
+   With the schema: 5/5, 29 tokens each. The price: +520 input tokens on every call.
+   Then v9 deleted the sentence the schema made useless (−39 tokens a call, still 30/30).
+2. **Describe the shape once, as a class.** The class writes the schema the API reads and
+   validates what comes back, so the two can't drift. `extra="forbid"` is what the API's
+   400 asked for (`additionalProperties: false`).
+3. **Every field needs an honest "not there."** `str | None` with no default: the key is
+   always there, the value may be null. Take `None` away and the model fills the gap with
+   any string that fits (the video: "null", "", "not provided").
+4. **Read how the reply ended before reading the reply.** At `max_tokens: 40` the validator
+   got half a record (`"email": "ines@`) and crashed; two emails spent all 40 tokens
+   thinking and wrote nothing. Order: stop_reason → validate → use (`NoRecord`).
+5. **Valid isn't right.** All five records validated; `check()` flagged two (`ext. 2093`,
+   `cedarloop,example`) and fixed neither. Two-numbers and the thread pass every check,
+   so only a labeled trial can count them: thread 5/5 Owen on my email (the video: 2/5).
+
+**What surprised me:** the cut-off picked its victims: the two emails that needed judgement
+(typo, thread) were the ones that thought and wrote no JSON. And the schema made the easy
+emails cheaper in thinking: 30 of 30 non-thread calls thought 0 tokens in the last run.
+
+**Where I followed the lesson and where my repo differs:** I added the lesson's `send()` and
+`text_of()` so I can compare with the mentor's `day-10`, and kept my Week 1 `ask()` (built
+on `send()` now) for the runner. My trial set stays YAML; the effort/format merge in
+`_call` was needed because my client used to replace `output_config`.
+
 ## Week 3 · v0.3 · RAG
 
 **What I built:**
