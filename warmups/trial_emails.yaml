@@ -114,3 +114,42 @@
     company: Ferreira Design Studio
     email: tomas@ferreira-design.example
     phone: (555) 010-4417
+
+- id: empty
+  why: An email with nothing in it (a blank forward, a bug upstream). There is no
+    contact, so every field is expected null, and the reply must still be a record.
+  email: ""
+  expected:
+    name: null
+    title: null
+    company: null
+    email: null
+    phone: null
+
+- id: thread
+  why: Priyanka forwards Owen's reply, which quotes Hana's email with her full signature.
+    The contact is Owen, the person writing; Hana's details are not his. Label written by
+    a person who read the email; no check on @ or digits can tell Owen from Hana.
+  email: |
+    Can you add him?
+    Priyanka
+
+    ---------- Forwarded message ----------
+    From: Owen Callaghan <owen.callaghan@greywater.example>
+    Subject: Re: renewal for 25 licences
+
+    Thanks Hana, that's fine by us. Please send the order form.
+    Owen
+
+    On Tue, Hana Sato <hana.sato@brightfern.example> wrote:
+    > Owen, the renewal quote is attached. Ring me if you have questions.
+    >
+    > Hana Sato
+    > Senior Account Manager, Brightfern Software
+    > +44 7700 900375
+  expected:
+    name: Owen Callaghan
+    title: null
+    company: null
+    email: owen.callaghan@greywater.example
+    phone: null

@@ -265,3 +265,64 @@ Medians per row.
   now asks whether 577 appears as a whole number, and prints one reply per row to check by eye.
   The first run's number-only and token columns were right; its correct column was not.
 - Five runs a row: these are observations, not rates.
+
+## Week 2 · Day 10 · Structured outputs
+
+Same runner (`uv run python -m warmups.extract_runner`), now 6 emails × 5 runs = 30 calls.
+New trial: **empty**, an email with nothing in it, expected to give five nulls.
+
+| Version | Change | Effort | Parses | Matches | tidy | forward | first-name | no-phone | one-line-sig | empty | thread | Output tok | Thinking tok | Seconds |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v7 | Day 9's prompt, + empty trial; no schema | medium | 28/30 | 28/30 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 3/5 | – | 3,353 | 1,440 | 25 |
+| v7 + schema | `Contact.model_json_schema()` sent in `output_config.format`; prompt unchanged | medium | **30/30** | **30/30** | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | **5/5** | – | 3,484 | 1,619 | 35 |
+| v9 | − v2's "a program reads your reply… no code fence" sentence (the schema does that job); 8 skipped, it was the reverted low-effort try | medium | 30/30 | 30/30 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | – | 2,557 | 692 | 25 |
+| v9 + thread | + labeled thread trial (Owen, his email, three nulls) | medium | 35/35 | 35/35 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | **5/5** | 3,545 | 1,430 | 29 |
+
+**v7 + empty:** 2 of 5 replies explained before the record ("The email block you sent is
+empty, so there are no contact details to extract. All five fields are null:" then the
+JSON). Right record, wrong shape: a parser throws it away. The 200+ replies that parsed
+since v2 were an honest count; none of them was an empty email. A sentence in a prompt is a
+request, and an unusual input can outweigh it. (The video's run: 0/5.)
+
+**v7 + schema:** same prompt, same 30 calls, now each carrying the `Contact` schema. Every
+reply parsed, and the empty email came back as five nulls 5/5, each exactly 29 output tokens:
+the record and nothing else (without the schema: 58, 48, 29, 29, 29). The schema doesn't ask
+for a shape; it rules out every token that can't lead to a valid record before the model
+picks one. Forward 5/5 too, but a schema can't make the model read a thread better: no credit.
+
+**The price** (from `logs/calls.jsonl`): input tokens per call rose by **520**, tidy 766 → 1,286
+and empty 636 → 1,156, on every call: the API adds its own instructions describing the format.
+The first call took 2.2 s against a median of 0.9 s: the API compiles the schema once and
+caches it. Total time 25 s → 35 s.
+
+**v9:** still 30/30, and each call is **39 input tokens lighter** (tidy 1,286 → 1,247). Output
+fell 3,484 → 2,557 and thinking 1,619 → 692. Worth watching: forward thought on only 2 of 5
+runs (440, 252, 0, 0, 0; at v7 + schema it thought every run) and still matched 5/5. On Day 9
+a forward run without thinking obeyed Dana's note; here it didn't. One run of 5 is too few to
+say why. My prediction (input tokens go up) was wrong: the system prompt rides on every call,
+so a shorter prompt is cheaper.
+
+**Cut off on purpose (`max_tokens: 40`, not committed; a full record took 55–342 here).**
+Without a stop check, the first reply crashed the run: `Contact.model_validate_json` got
+`{"name": "Ines Moreau", … "email": "ines@` and raised "EOF while parsing a string". The
+schema shapes every token that is written; it can't make the model finish. The status line
+said `[max_tokens]` before the parse, and nothing read it. With `NoRecord` (stop_reason checked
+before the parse): 5/5 `no record (max_tokens)`, no crash. The log shows two kinds of cut:
+no-number, extension and two-numbers were cut inside the JSON (text only, 0 thinking);
+**typo and thread spent all 40 tokens thinking and wrote no JSON at all** (the two that need
+judgement). Thinking counts toward the cap.
+
+**Meaning checks (`check()`, flags to `logs/flags.jsonl`).** Five valid records, two flags:
+extension (`ext. 2093`: 4 digits, fewer than MIN_DIGITS = 7) and typo (`cedarloop,example`:
+no dot in the domain). Both records stay as the email had them; the flag says why a person
+should look. Not flagged, and can't be by a rule: two-numbers (the office line was picked;
+nothing says the mobile was wanted) and thread (Owen this run; Hana would pass every check
+too). Valid isn't right, and plausible isn't right either.
+
+**v9 + thread (labeled).** Owen 5/5. Every thread run thought (262, 478, 186, 175, 329);
+all 30 other calls thought 0 and gave identical token counts, run after run. The mentor's
+thread got 2/5 (Chloe, the quoted person, twice; one run hit the cap). Mine is an easier
+email: Owen's address is in the `From:` line and he signs his own name, while Hana's
+signature sits behind `>` quote marks. So 5/5 says my extractor handles *this* thread, not
+threads. The point stands: only the label could have counted this; Hana's record would
+have passed the schema and every check.
