@@ -271,11 +271,12 @@ Medians per row.
 Same runner (`uv run python -m warmups.extract_runner`), now 6 emails × 5 runs = 30 calls.
 New trial: **empty**, an email with nothing in it, expected to give five nulls.
 
-| Version | Change | Effort | Parses | Matches | tidy | forward | first-name | no-phone | one-line-sig | empty | Output tok | Thinking tok | Seconds |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| v7 | Day 9's prompt, + empty trial; no schema | medium | 28/30 | 28/30 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 3/5 | 3,353 | 1,440 | 25 |
-| v7 + schema | `Contact.model_json_schema()` sent in `output_config.format`; prompt unchanged | medium | **30/30** | **30/30** | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | **5/5** | 3,484 | 1,619 | 35 |
-| v9 | − v2's "a program reads your reply… no code fence" sentence (the schema does that job); 8 skipped, it was the reverted low-effort try | medium | 30/30 | 30/30 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 2,557 | 692 | 25 |
+| Version | Change | Effort | Parses | Matches | tidy | forward | first-name | no-phone | one-line-sig | empty | thread | Output tok | Thinking tok | Seconds |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v7 | Day 9's prompt, + empty trial; no schema | medium | 28/30 | 28/30 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 3/5 | – | 3,353 | 1,440 | 25 |
+| v7 + schema | `Contact.model_json_schema()` sent in `output_config.format`; prompt unchanged | medium | **30/30** | **30/30** | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | **5/5** | – | 3,484 | 1,619 | 35 |
+| v9 | − v2's "a program reads your reply… no code fence" sentence (the schema does that job); 8 skipped, it was the reverted low-effort try | medium | 30/30 | 30/30 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | – | 2,557 | 692 | 25 |
+| v9 + thread | + labeled thread trial (Owen, his email, three nulls) | medium | 35/35 | 35/35 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | **5/5** | 3,545 | 1,430 | 29 |
 
 **v7 + empty:** 2 of 5 replies explained before the record ("The email block you sent is
 empty, so there are no contact details to extract. All five fields are null:" then the
@@ -317,3 +318,11 @@ no dot in the domain). Both records stay as the email had them; the flag says wh
 should look. Not flagged, and can't be by a rule: two-numbers (the office line was picked;
 nothing says the mobile was wanted) and thread (Owen this run; Hana would pass every check
 too). Valid isn't right, and plausible isn't right either.
+
+**v9 + thread (labeled).** Owen 5/5. Every thread run thought (262, 478, 186, 175, 329);
+all 30 other calls thought 0 and gave identical token counts, run after run. The mentor's
+thread got 2/5 (Chloe, the quoted person, twice; one run hit the cap). Mine is an easier
+email: Owen's address is in the `From:` line and he signs his own name, while Hana's
+signature sits behind `>` quote marks. So 5/5 says my extractor handles *this* thread, not
+threads. The point stands: only the label could have counted this; Hana's record would
+have passed the schema and every check.

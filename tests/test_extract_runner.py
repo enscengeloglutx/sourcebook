@@ -33,7 +33,7 @@ def test_empty_string_is_not_null():
 def test_files_load_with_the_five_fields():
     assert {"version", "model", "effort", "max_tokens", "system"} <= load(PROMPT).keys()
     trials = load(TRIALS)
-    assert len(trials) == 6
+    assert len(trials) == 7
     for trial in trials:
         assert set(trial["expected"]) == FIELDS
 
