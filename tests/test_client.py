@@ -52,3 +52,9 @@ def test_thinking_tokens_reach_reply_and_log(monkeypatch, tmp_path):
 def test_missing_details_means_unknown_not_zero(monkeypatch, tmp_path):
     setup_fake(monkeypatch, tmp_path, fake_response(thinking=None))
     assert client.ask("hi").thinking_tokens is None
+
+
+def test_effort_keeps_a_format_sent_beside_it(monkeypatch, tmp_path):
+    sent = setup_fake(monkeypatch, tmp_path, fake_response())
+    client.ask("hi", effort="medium", output_config={"format": {"type": "json_schema"}})
+    assert sent["output_config"] == {"format": {"type": "json_schema"}, "effort": "medium"}

@@ -11,6 +11,7 @@ import yaml
 
 from llm import client
 from llm.client import EmptyAnswerError, TruncatedError, ask
+from warmups.extract import settings
 
 ROOT = Path(__file__).resolve().parents[1]
 PROMPT = ROOT / "prompts" / "extract_contact.yaml"
@@ -54,12 +55,7 @@ def run() -> None:
         sample = None  # one failing reply, so you can see why
         for _ in range(RUNS):
             try:
-                reply = ask(
-                    wrap(trial["email"]),
-                    system=cfg["system"],
-                    effort=cfg["effort"],
-                    max_tokens=cfg["max_tokens"],
-                )
+                reply = ask(wrap(trial["email"]), **settings(cfg))
             except (TruncatedError, EmptyAnswerError) as e:
                 sample = sample or f"[{type(e).__name__}] {e}"
                 continue

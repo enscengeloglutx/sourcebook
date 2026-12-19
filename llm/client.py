@@ -61,8 +61,8 @@ def _call(
     **options,
 ) -> Reply:
     # effort: low | medium | high | xhigh | max; None = the model's default (medium on Haiku 5.5)
-    if effort:
-        options["output_config"] = {"effort": effort}
+    if effort:  # merge, so a format sent in output_config is kept beside the effort
+        options["output_config"] = {**options.get("output_config", {}), "effort": effort}
     start = time.perf_counter()
     resp = _client().messages.create(
         model=MODEL,

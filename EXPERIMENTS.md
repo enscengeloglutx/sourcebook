@@ -274,9 +274,21 @@ New trial: **empty**, an email with nothing in it, expected to give five nulls.
 | Version | Change | Effort | Parses | Matches | tidy | forward | first-name | no-phone | one-line-sig | empty | Output tok | Thinking tok | Seconds |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | v7 | Day 9's prompt, + empty trial; no schema | medium | 28/30 | 28/30 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 3/5 | 3,353 | 1,440 | 25 |
+| v7 + schema | `Contact.model_json_schema()` sent in `output_config.format`; prompt unchanged | medium | **30/30** | **30/30** | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | **5/5** | 3,484 | 1,619 | 35 |
 
 **v7 + empty:** 2 of 5 replies explained before the record ("The email block you sent is
 empty, so there are no contact details to extract. All five fields are null:" then the
 JSON). Right record, wrong shape: a parser throws it away. The 200+ replies that parsed
 since v2 were an honest count; none of them was an empty email. A sentence in a prompt is a
 request, and an unusual input can outweigh it. (The video's run: 0/5.)
+
+**v7 + schema:** same prompt, same 30 calls, now each carrying the `Contact` schema. Every
+reply parsed, and the empty email came back as five nulls 5/5, each exactly 29 output tokens:
+the record and nothing else (without the schema: 58, 48, 29, 29, 29). The schema doesn't ask
+for a shape; it rules out every token that can't lead to a valid record before the model
+picks one. Forward 5/5 too, but a schema can't make the model read a thread better: no credit.
+
+**The price** (from `logs/calls.jsonl`): input tokens per call rose by **520**, tidy 766 → 1,286
+and empty 636 → 1,156, on every call: the API adds its own instructions describing the format.
+The first call took 2.2 s against a median of 0.9 s: the API compiles the schema once and
+caches it. Total time 25 s → 35 s.
