@@ -1,0 +1,20 @@
+{"input": "samples/domain-only.txt", "name": "Marcus Lindahl", "title": null, "company": "Halden Marine Group", "email": "marcus.lindahl@fjordline.example", "phone": null}
+{"input": "samples/names-company.txt", "name": "Farah Aziz", "title": "Customer Success", "company": "Lanternworks", "email": "farah@lanternworks.example", "phone": null}
+{"input": "samples/thread.txt", "name": "Marcus Lindahl", "title": null, "company": "Halden Marine Group", "email": "marcus.lindahl@fjordline.example", "phone": null}
+{"input": "samples/extension.txt", "name": "Greta Lindqvist", "title": "Facilities Coordinator", "company": "Northgate Clinics", "email": "greta.lindqvist@northgateclinics.example", "phone": null}
+{"input": "samples/typo.txt", "name": "Mateo Rivas", "title": "Founder", "company": "Tall Pine Analytics", "email": "mateo.rivas@tallpine,example", "phone": "720-555-0166"}
+{"input": "samples/two-numbers.txt", "name": "Ingrid Solberg", "title": "Procurement Lead", "company": "Harrow & Vale Supply", "email": "ingrid.solberg@harrowvale.example", "phone": "+1 (312) 555-0164"}
+{"input": "samples/forward.txt", "name": "Viktor Hale", "title": "VP Engineering", "company": "Bright Quarry", "email": "viktor.hale@brightquarry.example", "phone": "+44 20 7946 0155"}
+{"input": "samples/pronouns.txt", "name": "Kofi Mensah", "title": "Senior Buyer", "company": "Redwater Foods", "email": "kofi.mensah@redwaterfoods.example", "phone": "020 7946 0321"}
+{"input": "samples/all-caps.txt", "name": "Annika Bergstrom", "title": "Regional Sales Manager", "company": "Polaris Rail", "email": "annika.bergstrom@polarisrail.example", "phone": "+1 (612) 555-0147"}
+{"input": "samples/one-line.txt", "name": "Dmitri Volkov", "title": "CTO", "company": "Ninepin Robotics", "email": "dmitri@ninepin.example", "phone": "+1 503 555 0137"}
+{"input": "samples/german.txt", "name": "Jürgen Althaus", "title": "Leiter Einkauf", "company": "Brenner Maschinenbau GmbH", "email": "j.althaus@brenner-maschinenbau.example", "phone": null}
+{"input": "samples/order-number.txt", "name": "Chiara Benedetti", "title": "Accounts Payable Lead", "company": "Mossgate Paper", "email": "chiara.benedetti@mossgatepaper.example", "phone": null}
+{"input": "samples/personal-address.txt", "name": "Yusuf Demir", "title": null, "company": null, "email": "yusuf.demir@postbox.example", "phone": "+1 (718) 555-0190"}
+{"input": "samples/no-surname.txt", "name": "Teodor", "title": null, "company": "Harrow & Vale Supply", "email": "teodor.vance@harrowvale.example", "phone": null}
+{"input": "samples/assistant.txt", "name": "Rosalind Achterberg", "title": "Managing Partner", "company": "Kestrel & Finch LLP", "email": null, "phone": null}
+{"input": "samples/inline.txt", "name": "Wen", "title": null, "company": "Larkfield Solar", "email": "wen.zhao@larkfieldsolar.example", "phone": "020 7946 0274"}
+{"input": "samples/lowercase.txt", "name": "Beatriz Coelho", "title": "Finance Ops", "company": "Tannery Lane", "email": "beatriz@tannerylane.example", "phone": null}
+{"input": "samples/fax.txt", "name": "Ewan MacAllister", "title": "Property Manager", "company": "Dunmore Estates", "email": "ewan@dunmoreestates.example", "phone": "020 7946 0233"}
+{"input": "samples/forwarded-header.txt", "name": "Odile Fontaine", "title": "Export Manager", "company": "Clairvaux Wines", "email": "odile.fontaine@clairvauxwines.example", "phone": null}
+{"input": "samples/thanks-only.txt", "name": null, "title": null, "company": null, "email": null, "phone": null}
