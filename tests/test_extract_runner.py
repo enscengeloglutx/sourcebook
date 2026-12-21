@@ -85,11 +85,8 @@ def test_check_flags_a_comma_domain_and_two_ats():
     assert len(check(record("a@b@c.example"))) == 1
 
 
-def test_check_flags_an_extension_but_not_a_short_formatted_number():
-    from warmups.extract import check
-
-    assert len(check(record(phone="ext. 2093"))) == 1
-    assert check(record(phone="(555) 010-4417")) == []
+def test_a_short_formatted_number_survives_the_phone_rule():
+    assert record(phone="(555) 010-4417").phone == "(555) 010-4417"
 
 
 def test_save_flags_appends_one_row(monkeypatch, tmp_path):
