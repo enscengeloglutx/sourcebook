@@ -326,3 +326,35 @@ email: Owen's address is in the `From:` line and he signs his own name, while Ha
 signature sits behind `>` quote marks. So 5/5 says my extractor handles *this* thread, not
 threads. The point stands: only the label could have counted this; Hana's record would
 have passed the schema and every check.
+
+## Week 2 · Day 11 · Tool calling
+
+`uv run python -m warmups.tool_trials`: 3 emails × 5 runs; a conversation longer than 2
+messages means the tool was called. Right decision: call for domain-only and unknown-domain,
+no call for names-company (Ines's signature says "Quillstone").
+
+| Description | domain-only | names-company | unknown-domain | Right decisions | Calls | Input tok | Output tok | Thinking tok |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 sentence: what it does | 5/5 | 5/5 ❌ | 5/5 | 10/15 | 30 | 15,595 | 1,318 | 0 |
+| 3 sentences: + when to use it, when not to | 5/5 | **0/5** | 5/5 | **15/15** | 25 | 14,074 | 1,848 | 719 |
+
+**One sentence** said what the tool does and nothing about when not to: the model looked up
+Quillstone five times out of five, after reading it in the signature. **Two more sentences,
+no code changed:** names-company 0/5, the other two still 5/5. The longer description costs
+32 input tokens on every call (474 → 506), but five calls never happened, so input fell by a
+tenth. Output rose 1,318 → 1,848: the model now thinks before deciding (719 thinking tokens;
+names-company 48–69 per run, where the 1-sentence runs thought 0). Fifteen of fifteen on
+three emails is evidence, not proof; rerun the trials whenever the description changes.
+
+Round trip by hand (`warmups/tool_call.py`): the tool costs input on every call (Marcus's
+question with the tool: 474 tokens; the docs put the tool-use system prompt at ~286). The
+second call carries all three earlier messages (542). Appending the reply's *text* as the
+assistant turn gave a 400 ("unexpected tool_use_id… must have a corresponding tool_use
+block in the previous message"): the reply had no text, so the request was dropped.
+Appending `resp.content` unchanged fixed it.
+
+**`strict: True`** (final run, one run per email): domain-only 4 messages, names-company 2
+(no tool call), unknown-domain 4 with an honest "no company on file". First-call input for
+domain-only stayed at 506 tokens, so the line added nothing there. It guarantees the input's
+shape (a `domain`, a string, no other keys), not that the domain is a real one. All three
+first replies began with a `thinking` block, which `resp.content` carries into the next call.

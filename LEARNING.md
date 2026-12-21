@@ -206,6 +206,33 @@ emails cheaper in thinking: 30 of 30 non-thread calls thought 0 tokens in the la
 on `send()` now) for the runner. My trial set stays YAML; the effort/format merge in
 `_call` was needed because my client used to replace `output_config`.
 
+### Day 11 · Tool calling
+
+Gave the model one tool, `lookup_company` (an email domain → a company in
+`warmups/companies.csv`), and did one round trip by hand: question → `tool_use` →
+`tool_result` → answer. Rules I'll reuse:
+
+1. **The model asks, my code runs.** The model decides whether a tool would help and writes
+   a request (`lookup_company {"domain": "fjordline.example"}`). It never runs the function
+   or sees its code. At `stop_reason: "tool_use"` nothing has run yet.
+2. **Append `resp.content` unchanged.** I first kept only the reply's text, which was empty,
+   so the request was lost and the API answered 400: a `tool_result` with no matching
+   `tool_use`. The reply can also hold a `thinking` block, which has to go back too.
+3. **"Not found" is an answer, not a bug.** I first called Nadia's missing company a bug.
+   The bug would be crashing on it. The function now returns `ok: false` with a reason, the
+   result carries `is_error`, and the model says it couldn't find the company.
+4. **A tool description is a prompt.** Ines names her company, but the model looked it up
+   5/5 times. Two sentences (when to use it, when not to): 0/5, and the other two emails
+   stayed 5/5. It guides the model's decision; it doesn't block the call.
+5. **`strict` guarantees the shape, not the truth.** The input always has a `domain` string,
+   but it could still be "banana". Same lesson as Day 10's schema.
+
+**What surprised me:** changing only the description, and no code, was enough to stop the
+calls nobody needed.
+
+**Where my repo differs from the lesson:** Nadia's email comes from my YAML trial set, and the
+email that names its company is Ines's, from Day 10's `signatures.py`.
+
 ## Week 3 · v0.3 · RAG
 
 **What I built:**
