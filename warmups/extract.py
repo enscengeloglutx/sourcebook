@@ -1,9 +1,11 @@
-"""Day 10: turns messy signatures into contact records.
+"""One email in, one contact record out (Day 10's extractor, a command since Day 13).
 
-uv run python -m warmups.extract
+uv run python -m warmups.extract samples/domain-only.txt
+uv run python -m warmups.extract < samples/domain-only.txt
 """
 
 import json
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -11,7 +13,6 @@ import yaml
 from pydantic import BaseModel, ConfigDict
 
 from llm.client import send, text_of
-from warmups.signatures import SIGNATURES
 
 ROOT = Path(__file__).resolve().parents[1]
 PROMPT = ROOT / "prompts" / "extract_contact.yaml"
@@ -78,7 +79,7 @@ def save_flags(name: str, contact: Contact, flags: list[str]) -> None:
     FLAGS.parent.mkdir(exist_ok=True)
     row = {
         "ts": datetime.now(UTC).isoformat(timespec="seconds"),
-        "signature": name,
+        "input": name,  # the file name, or "stdin"
         "record": contact.model_dump(),
         "flags": flags,
     }
@@ -86,20 +87,25 @@ def save_flags(name: str, contact: Contact, flags: list[str]) -> None:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
+def read_input(argv: list[str]) -> str:
+    """The email to read: the file named on the command line, or whatever arrives on stdin."""
+    if len(argv) > 1:
+        return Path(argv[1]).read_text()
+    return sys.stdin.read()
+
+
 def main() -> None:
     cfg = yaml.safe_load(PROMPT.read_text())
-    for name, text in SIGNATURES.items():
-        try:
-            contact = extract(cfg, text)
-        except NoRecord as stop:
-            print(f"{name}: no record ({stop})")
-            continue
-        print(f"{name}: {json.dumps(contact.model_dump(), ensure_ascii=False)}")
-        flags = check(contact)
-        for flag in flags:
-            print(f"  flag: {flag}")
-        if flags:
-            save_flags(name, contact, flags)
+    try:
+        contact = extract(cfg, read_input(sys.argv))
+    except NoRecord as stop:
+        sys.exit(f"no record ({stop})")  # the reason goes to stderr, and the exit status is 1
+    print(json.dumps(contact.model_dump(), ensure_ascii=False))
+    flags = check(contact)
+    for flag in flags:
+        print(f"flag: {flag}")
+    if flags:
+        save_flags(" ".join(sys.argv[1:]) or "stdin", contact, flags)
 
 
 if __name__ == "__main__":
