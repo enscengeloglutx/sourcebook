@@ -2,6 +2,7 @@
 
 import json
 import os
+import random
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -16,6 +17,7 @@ load_dotenv()
 MODEL = os.getenv("LLM_MODEL", "claude-haiku-5-5")
 # Tied to the repo root, not the current folder, so the log always lands in one place.
 LOG_PATH = Path(__file__).resolve().parents[1] / "logs" / "calls.jsonl"
+ATTEMPTS = 4
 
 
 class TruncatedError(Exception):
@@ -40,7 +42,27 @@ class Reply:
 @cache
 def _client() -> anthropic.Anthropic:
     # Created on first use, not on import, so importing llm needs no key.
-    return anthropic.Anthropic()
+    return anthropic.Anthropic(max_retries=0)  # the loop in create() is the only retry
+
+
+def retryable(exc: Exception) -> bool:
+    """Is this failure worth a second try? Decided by status code."""
+    if isinstance(exc, anthropic.APIStatusError):  # the server answered, with an error
+        return exc.status_code in {408, 409, 429} or exc.status_code >= 500
+    return isinstance(exc, anthropic.APIConnectionError)  # no answer at all, timeouts included
+
+
+def create(**request):
+    """One call, tried up to ATTEMPTS times."""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            return _client().messages.create(**request)
+        except anthropic.APIError as exc:
+            if not retryable(exc) or attempt == ATTEMPTS:
+                raise
+            wait = 2 ** (attempt - 1) + random.uniform(0, 0.5)  # about 1, 2, 4 s, plus jitter
+            print(f"attempt {attempt} failed: {type(exc).__name__}, waiting {wait:.1f} s")
+            time.sleep(wait)
 
 
 def ask(prompt: str, **kw) -> Reply:
@@ -60,7 +82,7 @@ def send(messages: list[dict], max_tokens: int = 400, effort: str | None = None,
     if effort:  # merge, so a format sent in output_config is kept beside the effort
         options["output_config"] = {**options.get("output_config", {}), "effort": effort}
     start = time.perf_counter()
-    resp = _client().messages.create(
+    resp = create(
         model=MODEL,
         max_tokens=max_tokens,
         messages=messages,
