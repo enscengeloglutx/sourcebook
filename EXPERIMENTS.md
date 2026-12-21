@@ -358,3 +358,32 @@ Appending `resp.content` unchanged fixed it.
 domain-only stayed at 506 tokens, so the line added nothing there. It guarantees the input's
 shape (a `domain`, a string, no other keys), not that the domain is a real one. All three
 first replies began with a `thinking` block, which `resp.content` carries into the next call.
+
+## Week 2 · Day 12 · Calls that survive
+
+One `ask()` each time, against a dead address, a wrong model name, or `warmups/flaky_server.py`
+(a local stub that answers with the status I choose and counts requests). n = 1 per row.
+
+| Failure | Client | Requests heard | Waits | Ended after |
+|---|---|---:|---|---:|
+| dead address | SDK defaults | not visible | silent | 17.4 s |
+| stub 529 | SDK defaults | 3 | silent | – |
+| stub 529 | my loop, SDK retries on | **12** | 1.4, 2.1, 4.1 s | – |
+| stub 529 | my loop, `max_retries=0` | **4** | 1.3, 2.2, 4.5 s | – |
+| stub 429, `retry-after: 2` | + `retry-after` | 4 | 2.0, 2.0, 2.0 s | – |
+| dead address | + 20 s per try, 45 s budget | 2 attempts | 1.1 s | 41.1 s, gave up |
+| wrong model (404) | finished loop | 1 attempt | none | about 2 s |
+
+**Retries inside retries multiply:** 4 attempts × the SDK's 3 = 12 requests to a server that was
+already overloaded. The dead address took about 30 s in the video and 17 s here: SDK 2.18
+gives up on connecting after 5 s (3 × 5 s plus waits).
+
+**What Day 11's description cost** (Haiku 5.5, $0.10 in / $0.50 out per million tokens):
+
+| Description | Input tok | Output tok | Cost | Right decisions |
+|---|---:|---:|---:|---:|
+| 1 sentence | 15,595 | 1,318 | $0.0022185 | 10/15 |
+| 3 sentences | 14,074 | 1,848 | $0.0023314 | 15/15 |
+
+The longer description cost 5% more, one run each: it saved input but added output (thinking),
+and an output token costs five times an input token. It won on being right, not on price.

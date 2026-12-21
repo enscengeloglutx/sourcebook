@@ -6,6 +6,7 @@ import random
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from decimal import Decimal
 from functools import cache
 from pathlib import Path
 
@@ -17,6 +18,10 @@ load_dotenv()
 MODEL = os.getenv("LLM_MODEL", "claude-haiku-5-5")
 # Tied to the repo root, not the current folder, so the log always lands in one place.
 LOG_PATH = Path(__file__).resolve().parents[1] / "logs" / "calls.jsonl"
+# US dollars per million tokens, copied from the pricing page on 2026-12-21.
+# Check the page when you change the model. These hold for prompts up to PRICE_MAX_INPUT tokens.
+PRICE = {"claude-haiku-5-5": {"input": Decimal("0.10"), "output": Decimal("0.50")}}
+PRICE_MAX_INPUT = 100_000
 ATTEMPTS = 4
 ATTEMPT_TIMEOUT_S = 20.0  # one try
 TOTAL_BUDGET_S = 45.0  # the whole call: every try and every wait
@@ -150,8 +155,17 @@ def _thinking_tokens(resp) -> int | None:
     return details.thinking_tokens if details else None
 
 
+def cost_usd(model: str, input_tokens: int, output_tokens: int) -> Decimal | None:
+    """Tokens times price per million. None when the price isn't known here: unknown, not free."""
+    price = PRICE.get(model)
+    if price is None or input_tokens > PRICE_MAX_INPUT:
+        return None
+    return (input_tokens * price["input"] + output_tokens * price["output"]) / 1_000_000
+
+
 def _log(resp, latency_ms: int, settings: dict) -> None:
     LOG_PATH.parent.mkdir(exist_ok=True)
+    cost = cost_usd(resp.model, resp.usage.input_tokens, resp.usage.output_tokens)
     row = {
         "ts": datetime.now(UTC).isoformat(),
         "model": resp.model,  # what actually ran, not what was requested
@@ -161,6 +175,7 @@ def _log(resp, latency_ms: int, settings: dict) -> None:
         "output_tokens": resp.usage.output_tokens,
         "thinking_tokens": _thinking_tokens(resp),
         "latency_ms": latency_ms,
+        "cost_usd": None if cost is None else str(cost),  # a string keeps every digit
         "blocks": [b.type for b in resp.content],  # thinking tokens are billed but not shown
     }
     with LOG_PATH.open("a") as f:  # append: never rewrite earlier rows
