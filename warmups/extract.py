@@ -54,9 +54,10 @@ class NoRecord(Exception):
 
 def extract(cfg: dict, text: str) -> Contact:
     """One email in, one validated record out. The model may look the company up on the way."""
-    messages = [{"role": "user", "content": f"<email>\n{text}\n</email>"}]
+    messages = [{"role": "user", "content": cfg["user"].format(email=text)}]
+    tool = {**TOOL, "description": cfg["tool_description"]}  # the description is a prompt
     for _ in range(MAX_ROUNDS):
-        resp = send(messages, tools=[TOOL], **settings(cfg))
+        resp = send(messages, tools=[tool], **settings(cfg))
         if resp.stop_reason in ("refusal", "max_tokens"):
             raise NoRecord(resp.stop_reason)  # there is no whole reply to parse
         if resp.stop_reason != "tool_use":

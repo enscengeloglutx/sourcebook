@@ -33,11 +33,6 @@ def parse(reply: str) -> dict | None:
     return value if isinstance(value, dict) else None
 
 
-def wrap(email: str) -> str:
-    """Mark where the supplied email starts and ends, so it can't blend into instructions."""
-    return f"<email>\n{email.strip()}\n</email>"
-
-
 def matches(record: dict | None, expected: dict) -> bool:
     """Equal field for field: same five keys, same values. null and "" are different."""
     return record == expected
@@ -55,7 +50,7 @@ def run() -> None:
         sample = None  # one failing reply, so you can see why
         for _ in range(RUNS):
             try:
-                reply = ask(wrap(trial["email"]), **settings(cfg))
+                reply = ask(cfg["user"].format(email=trial["email"].strip()), **settings(cfg))
             except (TruncatedError, EmptyAnswerError) as e:
                 sample = sample or f"[{type(e).__name__}] {e}"
                 continue

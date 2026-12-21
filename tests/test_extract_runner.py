@@ -1,6 +1,6 @@
 """Offline checks for the extractor runner: the ruler must be right before its numbers count."""
 
-from warmups.extract_runner import PROMPT, TRIALS, load, matches, parse, wrap
+from warmups.extract_runner import PROMPT, TRIALS, load, matches, parse
 
 FIELDS = {"name", "title", "company", "email", "phone"}
 
@@ -31,15 +31,24 @@ def test_empty_string_is_not_null():
 
 
 def test_files_load_with_the_five_fields():
-    assert {"version", "model", "effort", "max_tokens", "system"} <= load(PROMPT).keys()
+    assert {
+        "version",
+        "model",
+        "effort",
+        "max_tokens",
+        "system",
+        "user",
+        "tool_description",
+    } <= load(PROMPT).keys()
     trials = load(TRIALS)
     assert len(trials) == 7
     for trial in trials:
         assert set(trial["expected"]) == FIELDS
 
 
-def test_wrap_puts_the_email_between_tags():
-    assert wrap("Hi,\nBest, Jo\n") == "<email>\nHi,\nBest, Jo\n</email>"
+def test_user_template_puts_the_email_between_tags():
+    message = load(PROMPT)["user"].format(email="Hi,\nBest, Jo")
+    assert message == "<email>\nHi,\nBest, Jo\n</email>"
 
 
 def test_contact_needs_all_five_keys_and_no_others():
