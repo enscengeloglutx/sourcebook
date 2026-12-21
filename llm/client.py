@@ -180,6 +180,7 @@ def _log(resp, latency_ms: int, settings: dict) -> None:
         "latency_ms": latency_ms,
         "cost_usd": None if cost is None else str(cost),  # a string keeps every digit
         "blocks": [b.type for b in resp.content],  # thinking tokens are billed but not shown
+        "tools_called": [b.name for b in resp.content if b.type == "tool_use"],  # empty: no tool
     }
     with LOG_PATH.open("a") as f:  # append: never rewrite earlier rows
         f.write(json.dumps(row) + "\n")
