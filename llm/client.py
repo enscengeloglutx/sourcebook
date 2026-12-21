@@ -3,6 +3,7 @@
 import json
 import os
 import random
+import sys
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -82,11 +83,13 @@ def create(**request):
                 raise
             wait = wait_before_retry(exc, attempt)
             spent = time.monotonic() - start
-            print(f"{spent:5.1f} s  attempt {attempt} failed: {type(exc).__name__}")
+            print(
+                f"{spent:5.1f} s  attempt {attempt} failed: {type(exc).__name__}", file=sys.stderr
+            )
             if deadline - time.monotonic() - wait < MIN_ATTEMPT_S:
-                print(f"{spent:5.1f} s  no time for another try: giving up")
+                print(f"{spent:5.1f} s  no time for another try: giving up", file=sys.stderr)
                 raise
-            print(f"{spent:5.1f} s  waiting {wait:.1f} s")
+            print(f"{spent:5.1f} s  waiting {wait:.1f} s", file=sys.stderr)
             time.sleep(wait)
 
 
@@ -117,7 +120,7 @@ def send(messages: list[dict], max_tokens: int = 400, effort: str | None = None,
     settings = {"max_tokens": max_tokens, **options}  # so each log row says which run it was
     _log(resp, latency_ms, settings)  # every call is logged, whatever happens next
     u = resp.usage
-    print(f"[{resp.stop_reason}] in={u.input_tokens} out={u.output_tokens}")
+    print(f"[{resp.stop_reason}] in={u.input_tokens} out={u.output_tokens}", file=sys.stderr)
     return resp
 
 

@@ -103,7 +103,7 @@ def main() -> None:
     print(json.dumps(contact.model_dump(), ensure_ascii=False))
     flags = check(contact)
     for flag in flags:
-        print(f"flag: {flag}")
+        print(f"flag: {flag}", file=sys.stderr)
     if flags:
         save_flags(" ".join(sys.argv[1:]) or "stdin", contact, flags)
 
