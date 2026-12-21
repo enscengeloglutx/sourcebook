@@ -233,6 +233,36 @@ calls nobody needed.
 **Where my repo differs from the lesson:** Nadia's email comes from my YAML trial set, and the
 email that names its company is Ines's, from Day 10's `signatures.py`.
 
+### Day 12 · Calls that survive
+
+Broke calls on purpose, then took three decisions back from the SDK: which failures to
+retry, when to give up, and what a call cost. All of it is in `llm/client.py`;
+`warmups/flaky_server.py` is a local stub that fails on demand and counts requests.
+Rules I'll reuse:
+
+1. **Retry only what can get better.** 429, 500 and up, or no answer: try again. 400, 401,
+   404, 422: stop at once, because the same wrong request fails the same way every time.
+   Decide by status code.
+2. **Only one retry loop.** My loop made 4 attempts and the SDK quietly made 3 requests inside
+   each one, so the server heard 12. With `max_retries=0` it heard 4.
+3. **Wait longer each time, unless the server names a number.** About 1, 2, 4 seconds plus
+   jitter; with `retry-after`, exactly that long and no jitter.
+4. **A timeout limits one try; a budget limits the whole call.** Four tries of 20 s plus the
+   waits is about 87 s. With a 45 s budget, the dead address stopped after its second try,
+   at 41 s, with the real error.
+5. **An unknown price is `None`, not 0.** A 0 would say the call was free. Prices are `Decimal`
+   built from text, because `0.1 + 0.2` gives `0.30000000000000004`.
+
+**What I guessed wrong:** that one `ask()` to a dead address tries once (the SDK tried 3 times
+and said nothing), and that 4 attempts make 7 requests (the 3 are the waits between them).
+
+**Where my repo differs from the lesson:** the client is created on first use, so the fake one
+in the tests needed `with_options` too. Haiku 5.5 costs more for prompts over 100,000 tokens,
+which the lesson's code doesn't cover; mine logs `None` for those.
+
+**What Guide 04's client adds:** a 3 s limit on connecting (all 4 tries would fit the
+budget), the `tenacity` library for the loop, a second provider, and counters.
+
 ## Week 3 · v0.3 · RAG
 
 **What I built:**
