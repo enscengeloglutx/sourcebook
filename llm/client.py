@@ -18,6 +18,9 @@ MODEL = os.getenv("LLM_MODEL", "claude-haiku-5-5")
 # Tied to the repo root, not the current folder, so the log always lands in one place.
 LOG_PATH = Path(__file__).resolve().parents[1] / "logs" / "calls.jsonl"
 ATTEMPTS = 4
+ATTEMPT_TIMEOUT_S = 20.0  # one try
+TOTAL_BUDGET_S = 45.0  # the whole call: every try and every wait
+MIN_ATTEMPT_S = 5.0  # less than this left: not worth another try
 
 
 class TruncatedError(Exception):
@@ -62,15 +65,23 @@ def wait_before_retry(exc: Exception, attempt: int) -> float:
 
 
 def create(**request):
-    """One call, tried up to ATTEMPTS times."""
+    """One call, tried up to ATTEMPTS times, inside one time budget."""
+    start = time.monotonic()
+    deadline = start + TOTAL_BUDGET_S
     for attempt in range(1, ATTEMPTS + 1):
+        timeout = min(ATTEMPT_TIMEOUT_S, deadline - time.monotonic())  # shrinks to fit what's left
         try:
-            return _client().messages.create(**request)
+            return _client().with_options(timeout=timeout).messages.create(**request)
         except anthropic.APIError as exc:
             if not retryable(exc) or attempt == ATTEMPTS:
                 raise
             wait = wait_before_retry(exc, attempt)
-            print(f"attempt {attempt} failed: {type(exc).__name__}, waiting {wait:.1f} s")
+            spent = time.monotonic() - start
+            print(f"{spent:5.1f} s  attempt {attempt} failed: {type(exc).__name__}")
+            if deadline - time.monotonic() - wait < MIN_ATTEMPT_S:
+                print(f"{spent:5.1f} s  no time for another try: giving up")
+                raise
+            print(f"{spent:5.1f} s  waiting {wait:.1f} s")
             time.sleep(wait)
 
 

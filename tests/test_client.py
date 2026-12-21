@@ -23,7 +23,9 @@ def setup_fake(monkeypatch, tmp_path, resp):
             sent.update(kw)
             return resp
 
-    monkeypatch.setattr(client, "_client", lambda: NS(messages=FakeMessages()))
+    fake = NS(messages=FakeMessages())
+    fake.with_options = lambda **kw: fake  # the real one returns a client with the new timeout
+    monkeypatch.setattr(client, "_client", lambda: fake)
     monkeypatch.setattr(client, "LOG_PATH", tmp_path / "calls.jsonl")  # never the real log
     return sent
 
