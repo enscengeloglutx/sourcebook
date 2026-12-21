@@ -52,6 +52,15 @@ def retryable(exc: Exception) -> bool:
     return isinstance(exc, anthropic.APIConnectionError)  # no answer at all, timeouts included
 
 
+def wait_before_retry(exc: Exception, attempt: int) -> float:
+    """The server's own number when it sends one. Otherwise about 1, 2, 4 seconds, with jitter."""
+    response = getattr(exc, "response", None)  # a timeout has no response
+    told = response.headers.get("retry-after") if response is not None else None
+    if told:
+        return float(told)
+    return 2 ** (attempt - 1) + random.uniform(0, 0.5)
+
+
 def create(**request):
     """One call, tried up to ATTEMPTS times."""
     for attempt in range(1, ATTEMPTS + 1):
@@ -60,7 +69,7 @@ def create(**request):
         except anthropic.APIError as exc:
             if not retryable(exc) or attempt == ATTEMPTS:
                 raise
-            wait = 2 ** (attempt - 1) + random.uniform(0, 0.5)  # about 1, 2, 4 s, plus jitter
+            wait = wait_before_retry(exc, attempt)
             print(f"attempt {attempt} failed: {type(exc).__name__}, waiting {wait:.1f} s")
             time.sleep(wait)
 
