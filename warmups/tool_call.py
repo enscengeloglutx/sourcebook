@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from llm.client import send
+from warmups.extract_runner import TRIALS, load
 
 QUESTION = "Which company does the sender of this email work for? Answer in one sentence."
 COMPANIES = Path("warmups/companies.csv")
@@ -19,7 +20,10 @@ Thanks, this works. Send the contract over.
 Marcus Lindahl
 marcus.lindahl@fjordline.example"""
 
-EMAILS = {"domain-only": DOMAIN_ONLY}
+# Nadia's email from the Day 9 trial set: her domain isn't in the customer list.
+FIRST_NAME = next(t["email"] for t in load(TRIALS) if t["id"] == "first-name")
+
+EMAILS = {"domain-only": DOMAIN_ONLY, "unknown-domain": FIRST_NAME}
 
 TOOL = {
     "name": "lookup_company",
@@ -35,19 +39,23 @@ TOOL = {
 }
 
 
-def lookup_company(domain: str) -> str:
-    """The company on file for an email domain."""
+def lookup_company(domain: str) -> dict:
+    """The company on file for an email domain, or the reason there isn't one."""
     with COMPANIES.open() as f:
         companies = {row["domain"]: row["company"] for row in csv.DictReader(f)}
-    return companies[domain]
+    if domain not in companies:
+        return {"ok": False, "error": f"no company on file for {domain}"}
+    return {"ok": True, "company": companies[domain]}
 
 
 def answer(call) -> dict:
     """Runs the tool the model asked for, and wraps what it returned as a tool_result."""
+    result = lookup_company(call.input["domain"])
     return {
         "type": "tool_result",
         "tool_use_id": call.id,  # the id the model gave its request
-        "content": lookup_company(call.input["domain"]),
+        "content": json.dumps(result),
+        "is_error": not result["ok"],  # a failed lookup is still an answer
     }
 
 
@@ -71,7 +79,7 @@ def describe(b: dict) -> str:
     if b["type"] == "tool_use":
         return f"{b['id']} {b['name']} {json.dumps(b['input'])}"
     if b["type"] == "tool_result":
-        return f"{b['tool_use_id']} {b['content']}"
+        return f"{b['tool_use_id']} {b['content']}" + (" is_error" if b["is_error"] else "")
     if b["type"] == "thinking":
         return f"signature of {len(b['signature'])} characters"
     return ""
