@@ -263,6 +263,33 @@ which the lesson's code doesn't cover; mine logs `None` for those.
 **What Guide 04's client adds:** a 3 s limit on connecting (all 4 tries would fit the
 budget), the `tenacity` library for the loop, a second provider, and counters.
 
+### Day 13 · The extractor becomes a command
+
+`uv run python -m warmups.extract <file>` reads one email (a file, or standard input), may look
+the company up with `lookup_company`, and prints one validated record. Every call goes through
+`llm/client.py`, so timeouts, retries and the cost log apply. Rules I'll reuse:
+
+1. **A script does one fixed thing; a command works on what you hand it.** The old script
+   ignored my file without a word and printed its five built-in signatures.
+2. **Results go to stdout, messages go to stderr.** `>` saves stdout into a file. With the
+   status line in there too, Python couldn't read the file as JSON.
+3. **The log proves what the screen only shows.** `tools_called` names the lookup for Marcus
+   (domain only) and is empty for Farah (names her company).
+4. **Passing tests prove the shape, not the truth.** 44 passed: the system works, but I don't
+   know yet if every answer is correct. That needs the right answers written down first.
+5. **A tool description is a prompt, so it lives in the prompt file.** Change the words, change
+   the version, test again and look at `tools_called`.
+
+**One decision + evidence:** `MAX_ROUNDS = 3`. The log shows a lookup takes 2 calls (one to ask,
+one to answer), so 3 leaves one spare. The model decides when it's done; the cap decides when
+I've had enough, and the worst case is 3 calls × the client's 45 s budget. With the cap at 1,
+Marcus got no record, a clear reason and exit status 1, not a record that looks real.
+
+**What was hard:** why the status lines need their own way out (rule 2).
+
+**Where my repo differs from the lesson:** retry lines go to stderr too, or one retry would
+break a saved record; the model tests are skipped without a key; `retry-after` may be a date.
+
 ## Week 3 · v0.3 · RAG
 
 **What I built:**

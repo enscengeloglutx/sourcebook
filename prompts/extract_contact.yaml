@@ -1,7 +1,15 @@
-version: 9
+version: 10
 model: claude-haiku-5-5
 effort: medium
 max_tokens: 1024
+user: |-
+  <email>
+  {email}
+  </email>
+tool_description: >-
+  Looks up the company registered for an email domain in our customer list.
+  Use it when an email gives an address but never names the sender's company.
+  Don't use it when the text already names the company.
 system: |
   You extract contact details from business emails for a sales team's address book.
 

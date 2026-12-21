@@ -387,3 +387,22 @@ gives up on connecting after 5 s (3 × 5 s plus waits).
 
 The longer description cost 5% more, one run each: it saved input but added output (thinking),
 and an output token costs five times an input token. It won on being right, not on price.
+
+## Week 2 · Day 13 · The extractor as a command
+
+`uv run python -m warmups.extract <file>`: one email in, one record out, with `lookup_company`
+offered on every call. From `logs/calls.jsonl`, one run each:
+
+| Email | Calls | `tools_called` | Input tok | Output tok | Cost | Company |
+|---|---:|---|---:|---:|---:|---|
+| names-company (Farah) | 1 | `[]` | 1,592 | 144 | $0.0002312 | Lanternworks, from the text |
+| domain-only (Marcus) | 2 | `['lookup_company']`, `[]` | 1,585 + 1,760 | 149 + 61 | $0.0004395 | Halden Marine Group, looked up |
+
+- **A lookup costs a second call:** Marcus cost 1.9 times as much as Farah.
+- **Offering the tool costs input even when it isn't used:** Marcus's first call went from
+  1,159 to 1,585 tokens (+426).
+- **The cap works:** with `MAX_ROUNDS = 1`, Marcus gives no record, a reason on stderr and exit
+  status 1.
+- **Model tests:** 6 tests made 7 calls, about $0.0017 and 11 s; the 38 offline tests take 1 s.
+  The extra call was the thread: Owen gives an address but no company.
+- **Moving the last prompts into the file (v9 → v10), same words:** 44 passed before and after.

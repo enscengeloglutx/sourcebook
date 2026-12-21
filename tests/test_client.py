@@ -77,3 +77,19 @@ def test_cost_is_tokens_times_price_or_unknown():
     assert client.cost_usd("claude-haiku-5-5", 16, 10) == client.Decimal("0.0000066")
     assert client.cost_usd("not-a-model", 16, 10) is None  # no price here: unknown, not free
     assert client.cost_usd("claude-haiku-5-5", 100_001, 10) is None  # the dearer price tier
+
+
+def test_log_names_the_tools_a_reply_asked_for(monkeypatch, tmp_path):
+    resp = fake_response()
+    resp.content.append(NS(type="tool_use", name="lookup_company"))
+    setup_fake(monkeypatch, tmp_path, resp)
+    client.send([{"role": "user", "content": "hi"}])
+    assert '"tools_called": ["lookup_company"]' in (tmp_path / "calls.jsonl").read_text()
+
+
+def test_wait_uses_retry_after_seconds_and_survives_a_date():
+    def failure(value):
+        return NS(response=NS(headers={"retry-after": value}))
+
+    assert client.wait_before_retry(failure("7"), attempt=1) == 7.0
+    assert 1 <= client.wait_before_retry(failure("Wed, 21 Oct 2026 07:28:00 GMT"), attempt=1) <= 1.5

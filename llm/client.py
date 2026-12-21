@@ -3,6 +3,7 @@
 import json
 import os
 import random
+import sys
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -65,7 +66,10 @@ def wait_before_retry(exc: Exception, attempt: int) -> float:
     response = getattr(exc, "response", None)  # a timeout has no response
     told = response.headers.get("retry-after") if response is not None else None
     if told:
-        return float(told)
+        try:
+            return float(told)
+        except ValueError:
+            pass  # a date instead of a number: use our own wait
     return 2 ** (attempt - 1) + random.uniform(0, 0.5)
 
 
@@ -82,11 +86,13 @@ def create(**request):
                 raise
             wait = wait_before_retry(exc, attempt)
             spent = time.monotonic() - start
-            print(f"{spent:5.1f} s  attempt {attempt} failed: {type(exc).__name__}")
+            print(
+                f"{spent:5.1f} s  attempt {attempt} failed: {type(exc).__name__}", file=sys.stderr
+            )
             if deadline - time.monotonic() - wait < MIN_ATTEMPT_S:
-                print(f"{spent:5.1f} s  no time for another try: giving up")
+                print(f"{spent:5.1f} s  no time for another try: giving up", file=sys.stderr)
                 raise
-            print(f"{spent:5.1f} s  waiting {wait:.1f} s")
+            print(f"{spent:5.1f} s  waiting {wait:.1f} s", file=sys.stderr)
             time.sleep(wait)
 
 
@@ -117,7 +123,7 @@ def send(messages: list[dict], max_tokens: int = 400, effort: str | None = None,
     settings = {"max_tokens": max_tokens, **options}  # so each log row says which run it was
     _log(resp, latency_ms, settings)  # every call is logged, whatever happens next
     u = resp.usage
-    print(f"[{resp.stop_reason}] in={u.input_tokens} out={u.output_tokens}")
+    print(f"[{resp.stop_reason}] in={u.input_tokens} out={u.output_tokens}", file=sys.stderr)
     return resp
 
 
@@ -177,6 +183,7 @@ def _log(resp, latency_ms: int, settings: dict) -> None:
         "latency_ms": latency_ms,
         "cost_usd": None if cost is None else str(cost),  # a string keeps every digit
         "blocks": [b.type for b in resp.content],  # thinking tokens are billed but not shown
+        "tools_called": [b.name for b in resp.content if b.type == "tool_use"],  # empty: no tool
     }
     with LOG_PATH.open("a") as f:  # append: never rewrite earlier rows
         f.write(json.dumps(row) + "\n")

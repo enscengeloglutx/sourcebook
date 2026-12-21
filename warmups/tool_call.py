@@ -8,12 +8,15 @@ import json
 import sys
 from pathlib import Path
 
+import yaml
+
 from llm.client import send
-from warmups.extract_runner import TRIALS, load
 from warmups.signatures import NO_NUMBER  # Ines's signature: it names her company
 
 QUESTION = "Which company does the sender of this email work for? Answer in one sentence."
-COMPANIES = Path("warmups/companies.csv")
+HERE = Path(__file__).parent
+COMPANIES = HERE / "companies.csv"
+TRIALS = HERE / "trial_emails.yaml"
 
 DOMAIN_ONLY = """\
 Thanks, this works. Send the contract over.
@@ -22,7 +25,7 @@ Marcus Lindahl
 marcus.lindahl@fjordline.example"""
 
 # Nadia's email from the Day 9 trial set: her domain isn't in the customer list.
-FIRST_NAME = next(t["email"] for t in load(TRIALS) if t["id"] == "first-name")
+FIRST_NAME = next(t["email"] for t in yaml.safe_load(TRIALS.read_text()) if t["id"] == "first-name")
 
 EMAILS = {"domain-only": DOMAIN_ONLY, "names-company": NO_NUMBER, "unknown-domain": FIRST_NAME}
 
