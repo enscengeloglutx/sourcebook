@@ -13,6 +13,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict
 
 from llm.client import send, text_of
+from warmups.tool_call import TOOL, answer
 
 ROOT = Path(__file__).resolve().parents[1]
 PROMPT = ROOT / "prompts" / "extract_contact.yaml"
@@ -21,6 +22,7 @@ FLAGS = ROOT / "logs" / "flags.jsonl"
 # Fewer digits than this can't be a whole number to dial (an extension, a fragment).
 # A judgement call, not a fact: it has a name so the next reader can argue with it.
 MIN_DIGITS = 7
+MAX_ROUNDS = 3  # the model decides when it is done; this decides when we are
 
 
 class Contact(BaseModel):
@@ -47,16 +49,22 @@ def settings(cfg: dict) -> dict:
 
 
 class NoRecord(Exception):
-    """The reply holds no whole record: the model refused, or it was cut off."""
+    """No record: the model refused, was cut off, or never stopped asking for a tool."""
 
 
 def extract(cfg: dict, text: str) -> Contact:
-    """One email in, one validated record out."""
-    message = {"role": "user", "content": f"<email>\n{text}\n</email>"}
-    resp = send([message], **settings(cfg))
-    if resp.stop_reason in ("refusal", "max_tokens"):
-        raise NoRecord(resp.stop_reason)  # there is no whole reply to parse
-    return Contact.model_validate_json(text_of(resp))
+    """One email in, one validated record out. The model may look the company up on the way."""
+    messages = [{"role": "user", "content": f"<email>\n{text}\n</email>"}]
+    for _ in range(MAX_ROUNDS):
+        resp = send(messages, tools=[TOOL], **settings(cfg))
+        if resp.stop_reason in ("refusal", "max_tokens"):
+            raise NoRecord(resp.stop_reason)  # there is no whole reply to parse
+        if resp.stop_reason != "tool_use":
+            return Contact.model_validate_json(text_of(resp))
+        messages.append({"role": "assistant", "content": resp.content})  # every block, unchanged
+        results = [answer(block) for block in resp.content if block.type == "tool_use"]
+        messages.append({"role": "user", "content": results})
+    raise NoRecord(f"still asking for a tool in round {MAX_ROUNDS}")
 
 
 def check(contact: Contact) -> list[str]:
