@@ -10,6 +10,7 @@ from pathlib import Path
 
 from llm.client import send
 from warmups.extract_runner import TRIALS, load
+from warmups.signatures import NO_NUMBER  # Ines's signature: it names her company
 
 QUESTION = "Which company does the sender of this email work for? Answer in one sentence."
 COMPANIES = Path("warmups/companies.csv")
@@ -23,11 +24,15 @@ marcus.lindahl@fjordline.example"""
 # Nadia's email from the Day 9 trial set: her domain isn't in the customer list.
 FIRST_NAME = next(t["email"] for t in load(TRIALS) if t["id"] == "first-name")
 
-EMAILS = {"domain-only": DOMAIN_ONLY, "unknown-domain": FIRST_NAME}
+EMAILS = {"domain-only": DOMAIN_ONLY, "names-company": NO_NUMBER, "unknown-domain": FIRST_NAME}
 
 TOOL = {
     "name": "lookup_company",
-    "description": "Looks up the company registered for an email domain in our customer list.",
+    "description": (
+        "Looks up the company registered for an email domain in our customer list. "
+        "Use it when an email gives an address but never names the sender's company. "
+        "Don't use it when the text already names the company."
+    ),
     "input_schema": {
         "type": "object",
         "properties": {
