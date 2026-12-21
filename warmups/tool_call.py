@@ -28,6 +28,7 @@ EMAILS = {"domain-only": DOMAIN_ONLY, "names-company": NO_NUMBER, "unknown-domai
 
 TOOL = {
     "name": "lookup_company",
+    "strict": True,  # the input always fits the schema below
     "description": (
         "Looks up the company registered for an email domain in our customer list. "
         "Use it when an email gives an address but never names the sender's company. "

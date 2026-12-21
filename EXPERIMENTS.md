@@ -352,3 +352,9 @@ second call carries all three earlier messages (542). Appending the reply's *tex
 assistant turn gave a 400 ("unexpected tool_use_id… must have a corresponding tool_use
 block in the previous message"): the reply had no text, so the request was dropped.
 Appending `resp.content` unchanged fixed it.
+
+**`strict: True`** (final run, one run per email): domain-only 4 messages, names-company 2
+(no tool call), unknown-domain 4 with an honest "no company on file". First-call input for
+domain-only stayed at 506 tokens, so the line added nothing there. It guarantees the input's
+shape (a `domain`, a string, no other keys), not that the domain is a real one. All three
+first replies began with a `thinking` block, which `resp.content` carries into the next call.
