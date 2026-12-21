@@ -66,7 +66,10 @@ def wait_before_retry(exc: Exception, attempt: int) -> float:
     response = getattr(exc, "response", None)  # a timeout has no response
     told = response.headers.get("retry-after") if response is not None else None
     if told:
-        return float(told)
+        try:
+            return float(told)
+        except ValueError:
+            pass  # a date instead of a number: use our own wait
     return 2 ** (attempt - 1) + random.uniform(0, 0.5)
 
 
