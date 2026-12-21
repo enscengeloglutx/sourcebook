@@ -23,7 +23,9 @@ def setup_fake(monkeypatch, tmp_path, resp):
             sent.update(kw)
             return resp
 
-    monkeypatch.setattr(client, "_client", lambda: NS(messages=FakeMessages()))
+    fake = NS(messages=FakeMessages())
+    fake.with_options = lambda **kw: fake  # the real one returns a client with the new timeout
+    monkeypatch.setattr(client, "_client", lambda: fake)
     monkeypatch.setattr(client, "LOG_PATH", tmp_path / "calls.jsonl")  # never the real log
     return sent
 
@@ -69,3 +71,9 @@ def test_send_returns_the_whole_response_and_logs_it(monkeypatch, tmp_path):
 
 def test_text_of_skips_thinking_blocks():
     assert client.text_of(fake_response()) == "42"
+
+
+def test_cost_is_tokens_times_price_or_unknown():
+    assert client.cost_usd("claude-haiku-5-5", 16, 10) == client.Decimal("0.0000066")
+    assert client.cost_usd("not-a-model", 16, 10) is None  # no price here: unknown, not free
+    assert client.cost_usd("claude-haiku-5-5", 100_001, 10) is None  # the dearer price tier
