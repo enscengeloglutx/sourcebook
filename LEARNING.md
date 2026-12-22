@@ -319,6 +319,66 @@ break a saved record; the model tests are skipped without a key; `retry-after` m
 
 **One thing that broke:**
 
+### Day 15 · The RAG model
+
+One question, asked closed book and open book (`warmups/open_book.py`): "Which Kubernetes
+version made the PodReadyToStartContainers condition stable?"
+
+| Prompt | Input tokens | Answer |
+|---|---:|---|
+| the question only (3 runs) | 35 | v1.32, three times, each with a different history: **wrong** |
+| + `pod-lifecycle.md` | 16,770 | v1.37 [1], line 690 ✅ |
+| + `pod-condition.md` (right subject, no version) | 5,448 | "I don't know" ✅ |
+| + the feature gate's page (27 lines) | 468 | v1.37 [1] ✅ |
+| + the `pods` folder (16 pages) | 83,423 | v1.37 [9] ✅ |
+| + the `workloads` folder (39 pages) | 221,534 | v1.37 [27] ✅ |
+| + the whole corpus (1,726 pages) | 6,437,952 | refused: 429, over 2M input tokens per minute |
+
+**RAG changes the prompt, not the model.** Nothing was trained: a page went in and the answer
+followed it. So an answer can't be better than what retrieval finds, and when an answer is
+wrong, I look at what was retrieved first.
+
+**Two lanes for my corpus:**
+
+```
+Ahead of time (nobody waiting):
+data/kubernetes-docs/ (1,726 .md) → parse → chunks → embed
+    → vector index + BM25 index   (every chunk keeps its acl: "public" or ["finance"])
+
+On every question (the user waits):
+question → hybrid retrieval (both indexes, filtered by acl) → prompt: rules + chunks + question
+    → answer with [n] citations
+```
+
+The index is the only thing the two lanes share. When a page changes, I re-index that page;
+nothing is trained.
+
+**My corpus in tokens:** 16,229,091 characters ÷ 4 ≈ 4.06M tokens (estimate). The API's token
+count says 6,437,952: about 2.5 characters per token, because these pages are dense Markdown.
+I budget with the API's count. That is more than 6 times the 1M-token context window (the lesson's figure: my request hit
+the rate limit first), and more than 3 times my 2M-tokens-per-minute rate limit.
+
+**Cost per question at the example $2 per million input tokens:**
+
+| In the prompt | Tokens | Per question | 1,000 questions a day |
+|---|---:|---:|---:|
+| the whole corpus (API count) | 6,437,952 | $12.88 | $12,880 |
+| the whole corpus (÷ 4 estimate) | 4,057,273 | $8.11 | $8,110 |
+| 4,000 retrieved tokens | 4,000 | $0.008 | $8 |
+
+From my own log, at Haiku 5.5's real prices: the 468-token call cost $0.0001228; the
+221,534-token call about $0.111 (above 100k tokens the price is 5 times higher, so my client
+logged it as unknown). About 900 times the cost, for the same answer, and 3.8 s against 1.3 s.
+
+**Decision: RAG.** The corpus doesn't fit in one request (6.4M tokens, against a 1M window and a 2M-per-minute limit),
+and one right page answered from 468 tokens. A changed page means re-indexing that page, not
+training. Long context fits small, stable documents (a 30-page handbook). Fine-tuning changes
+behaviour and format more than knowledge, so it waits for Week 6. Counting questions ("how
+many refunds in May?") need a tool, like a SQL query, because counting needs every row.
+
+**Fixed on the way:** the whole-corpus 429 can never succeed, but my Day 12 loop retried it 4
+times. The server sends `x-should-retry: false`; my client now obeys it.
+
 ## Week 4 · v0.4 · Agents
 
 **What I built:**
