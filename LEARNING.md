@@ -100,11 +100,19 @@ My guesses vs the log (details in `EXPERIMENTS.md`):
 
 ## Week 2 · v0.2 · Prompts, schemas and tools
 
-**What I built:**
+**What I built:** a contact extractor that runs as a command: one email in, one validated
+record out, with a company lookup the model can ask for, and every prompt in one versioned
+file. A client that retries only what can get better, inside a time budget, and logs the
+cost of every call. A script that scores the extractor on 20 hand-labeled emails.
 
-**One decision + evidence:**
+**One decision + evidence:** the extractor gives the model 3 rounds, then stops. In my log, an
+email that needs the lookup takes 2 calls (one to ask, one to answer), so 3 leaves one spare.
+With the cap at 1, Marcus got no record and exit status 1, not a record that only looked real.
 
-**One thing that broke:**
+**One thing that broke:** the first accuracy run missed 5 fields out of 100, one on each of 5 emails, and
+each was wrong in a different place: an extension kept as a phone (fixed in code, a
+validator), a company missing from my customer list (fixed in the data), and three cases the
+prompt never covered (fixed in prompt v11). No label needed changing.
 
 ### Day 8 · Prompt basics (tutorial chapters 1–3)
 
@@ -289,6 +297,19 @@ Marcus got no record, a clear reason and exit status 1, not a record that looks 
 
 **Where my repo differs from the lesson:** retry lines go to stderr too, or one retry would
 break a saved record; the model tests are skipped without a key; `retry-after` may be a date.
+
+### Day 14 · Test and choose
+
+1. **Passing isn't the same as right.** A schema checks the shape; only a label, written by a
+   person reading the email, says what right is. Write it before the model runs.
+2. **Compare fairly, and no more.** Capitals and spacing aren't mistakes (Annika: 1/5 with a
+   plain `==`, 5/5 after `norm`). Every extra rule would forgive real mistakes too.
+3. **A miss has suspects:** the label, the code, the prompt, and for me also the data. Check
+   the label first, let code decide what it can, and change the prompt last, for the
+   situation and not the one email. Then run all 20, because every rule reads every email.
+4. **n = 20 means one email is 5 points.** 20/20 can't tell 95% from 100% (0.95^20 ≈ 0.36).
+5. **Choose a corpus you can write questions about.** If I could only write 4 good ones, I'd
+   pick another. Kubernetes passed: 10 questions, each answer found in the downloaded files.
 
 ## Week 3 · v0.3 · RAG
 
