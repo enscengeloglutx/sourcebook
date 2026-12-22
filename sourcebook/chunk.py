@@ -9,7 +9,7 @@ from sourcebook.parse import parse
 
 DOCS = pathlib.Path("data/kubernetes-docs")
 CHUNKS = pathlib.Path("data/index/chunks.jsonl")
-MAX_WORDS, OVERLAP = 220, 40  # Guide 01's numbers: roughly 300 tokens, about 18% overlap
+MAX_WORDS, OVERLAP = 180, 30  # was 220, 40: two chunks ran over the embedding model's 512 tokens
 
 
 def sections(text: str):
