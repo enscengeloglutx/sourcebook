@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 from llm.client import send, text_of
 from warmups.tool_call import TOOL, answer
@@ -35,6 +35,14 @@ class Contact(BaseModel):
     company: str | None
     email: str | None
     phone: str | None
+
+    @field_validator("phone")
+    @classmethod
+    def dialable(cls, phone: str | None) -> str | None:
+        """Decided on Day 14, by a label: an extension on its own is not a phone number."""
+        if phone is not None and sum(ch.isdigit() for ch in phone) < MIN_DIGITS:
+            return None
+        return phone
 
 
 def settings(cfg: dict) -> dict:
@@ -76,10 +84,6 @@ def check(contact: Contact) -> list[str]:
         domain = contact.email.partition("@")[2]
         if contact.email.count("@") != 1 or "." not in domain:
             flags.append(f"email {contact.email!r}: needs one @ and a dot in the domain")
-    if contact.phone is not None:
-        digits = sum(ch.isdigit() for ch in contact.phone)
-        if digits < MIN_DIGITS:
-            flags.append(f"phone {contact.phone!r}: {digits} digits, fewer than {MIN_DIGITS}")
     return flags
 
 

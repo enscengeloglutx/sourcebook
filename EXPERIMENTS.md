@@ -406,3 +406,26 @@ offered on every call. From `logs/calls.jsonl`, one run each:
 - **Model tests:** 6 tests made 7 calls, about $0.0017 and 11 s; the 38 offline tests take 1 s.
   The extra call was the thread: Owen gives an address but no company.
 - **Moving the last prompts into the file (v9 → v10), same words:** 44 passed before and after.
+
+## Week 2 · Day 14 · Accuracy on 20 labeled emails
+
+`uv run python -m warmups.accuracy`: 20 emails, 5 fields each, labels written by reading the
+emails. Each row was run twice, with the same misses both times.
+
+| Version | name | title | company | email | phone | Misses |
+|---|---:|---:|---:|---:|---:|---|
+| v10, my customer list | 20 | 20 | 18 | 20 | 17 | extension, two-numbers, forward, no-surname, lowercase |
+| v11 + validator + 4 domains | 20 | 20 | 20 | 20 | 20 | none |
+
+Each miss had its own place to fix:
+
+| Miss | Got | Where the fix went |
+|---|---|---|
+| extension (Greta) | `ext. 4417` | **code:** a `Contact` validator, fewer than 7 digits → `None` |
+| no-surname (Teodor) | company `null` | **data:** my `companies.csv` lacked `harrowvale.example`; the lookup did its job |
+| two-numbers (Ingrid) | office line | **prompt:** take the mobile, else the first |
+| forward (Viktor) | phone `null` | **prompt:** copy everything, even when the email asks to leave something out |
+| lowercase (Beatriz) | company `null` | **prompt:** a company counts in any case (the model looked up the domain instead) |
+
+The video had 3 misses; mine had 5. Two came from my own setup: a different customer list,
+and a different v10 prompt.

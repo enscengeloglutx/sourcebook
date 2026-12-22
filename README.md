@@ -30,6 +30,27 @@ Tested from a fresh clone on 2026-12-11: `uv sync` plus `ANTHROPIC_API_KEY` only
 Every model call goes through `llm/client.py`, which appends one JSON row per call (model,
 settings, stop reason, input and output tokens, latency) to `logs/calls.jsonl`.
 
+## How accurate is the extractor?
+
+`uv run python -m warmups.accuracy 2> /dev/null` runs the contact extractor on 20 hand-labeled
+emails (`samples/`, labels in `warmups/labeled.jsonl`) and scores each of the five fields.
+Case and spacing are ignored; every miss is printed. Prompt `extract_contact` v11,
+`claude-haiku-5-5`, effort medium, 2026-12-21.
+
+| Field | First run (v10) | After the fixes (v11) |
+|---|---:|---:|
+| name | 20/20 | 20/20 |
+| title | 20/20 | 20/20 |
+| company | 18/20 | 20/20 |
+| email | 20/20 | 20/20 |
+| phone | 17/20 | 20/20 |
+
+**n = 20, so one input is 5 points.** These numbers can't tell 95% from 100%: a field that is
+right 95% of the time scores a perfect 20/20 in about one run in three (0.95^20 ≈ 0.36).
+The five misses were fixed while looking at these same 20 emails, so 20/20 is a best case
+for these emails, not a forecast for new ones. Each version was run twice with the same
+result. One run makes about 24 calls and costs under half a cent.
+
 ## Start here (Day 1)
 
 1. **Create your repo.** On this page, click **Use this template → Create a new
