@@ -379,6 +379,50 @@ many refunds in May?") need a tool, like a SQL query, because counting needs eve
 **Fixed on the way:** the whole-corpus 429 can never succeed, but my Day 12 loop retried it 4
 times. The server sends `x-should-retry: false`; my client now obeys it.
 
+### Day 16 · Chunk and embed
+
+The 16 pod pages, parsed, cut into chunks and embedded on my Mac. No API call, $0.
+
+- **Parse:** my first parser deleted every `{{< … >}}` tag, and v1.37 went with them (line 690
+  of `pod-lifecycle.md`): grep found 0 lines, with no error. Now a tag that states a fact stays,
+  as words: "Feature state: v1.37 stable", 2 lines under its heading. **After parsing, I grep
+  for a fact I know is on the page.**
+- **Why not cut by size:** 1,000-character cuts on `pod-lifecycle.md` gave 46 cuts: 29 inside
+  a word, 5 inside a code block, 0 on a paragraph break; 19 of 47 pieces had no heading.
+- **Chunk:** on headings, then whole paragraphs, with "Title > Section" on top and an id like
+  `pod-lifecycle#40`. A `#` inside a code block is a comment, not a heading. 16 pages → 255.
+- **Read twenty:** 15 chunks were only a page's "whatsnext" links, and 4 still held a tag that
+  ran over two lines. Both fixed in the parser (`re.S`, and cutting the page at
+  `## whatsnext`): 255 → 240. Chunks that start mid-sentence are the overlap, not a bug.
+  One stays broken: "the Pod shown above" points to an example file that isn't in the docs.
+- **Embed:** `BAAI/bge-small-en-v1.5` (sentence-transformers 6.3.0, PyTorch 2.16.0): 384
+  numbers a chunk, normalized, so a dot product is the cosine similarity. The model reads 512
+  tokens at most and silently ignores the rest. At 220/40 words two chunks went over (533 and
+  626 tokens): a table and command output, about 2.7 tokens a word against 1.58 on average.
+  At 180/30 words: 271 chunks, none over. `cut_short()` is my alarm.
+
+| Question (my words) | Top result | Answer chunk |
+|---|---|---|
+| My container keeps crashing and takes longer to come back each time. Why? | 0.756 `pod-lifecycle#15`, crash-loop backoff | 1st ✅ |
+| How long does Kubernetes wait before it force-kills a pod that is shutting down? | 0.848 `pod-termination#4`, 30 s grace period | 1st ✅ |
+| Which Kubernetes version made the PodReadyToStartContainers condition stable? | 0.825 `pod-condition#5` (no version) | 3rd, 0.790 ✅ |
+| Which pods get killed first when a node runs out of memory? | 0.801 `pod-termination#9` | **rank 201** ❌ |
+| … evict first when a node runs out of resources? (the page's words) | 0.831 `pod-qos#14` | **rank 48** ❌ |
+
+- **Top 3, never top 1:** for the version question, two near-identical chunks of the page without
+  the version came first. An embedding measures what a text is about, not which one holds the fact.
+- **Scores rank chunks for one question.** 0.85 isn't better than 0.75 across questions.
+- **Still wrong:** the memory question. My guess: its words (killed, memory) aren't the page's
+  (evict, resources). Kept for Day 21.
+- **The mistake with no error:** the question embedded by `all-MiniLM-L6-v2` (also 384
+  numbers): it ran, printed 3 chunks about kubelet restarts, best score 0.217 instead of 0.848.
+- **The guide's `chunk_doc()`:** the same packing, but no headings, no title on top, and
+  `" ".join` flattens code blocks. Fine for its 4 short files; mine has headings to use.
+
+**Rule:** one model, one version, one module, for chunks and questions. `sourcebook/embed.py`
+does both, and the model card's prefix goes on questions only. Changing the model means
+embedding every chunk again.
+
 ## Week 4 · v0.4 · Agents
 
 **What I built:**
