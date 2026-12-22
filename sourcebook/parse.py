@@ -4,7 +4,7 @@ import re
 import sys
 
 FRONT = re.compile(r"---\n(.*?)\n---\n", re.S)
-TAG = re.compile(r"\{\{[<%]\s*/?([\w-]+)(.*?)[>%]\}\}")
+TAG = re.compile(r"\{\{[<%]\s*/?([\w-]+)(.*?)[>%]\}\}", re.S)  # a tag may run over two lines
 
 
 def tag_text(tag: re.Match) -> str:
@@ -28,6 +28,7 @@ def parse(raw: str) -> tuple[str, str]:
     text = TAG.sub(tag_text, text)  # template tags: keep what they say
     text = re.sub(r" *\{#[\w-]+\}", "", text)  # anchors on headings
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)  # links: keep the words, drop the address
+    text = text.split("\n## whatsnext")[0]  # the list of links that ends a page
     return (title.group(1).strip("\"'") if title else ""), text
 
 
