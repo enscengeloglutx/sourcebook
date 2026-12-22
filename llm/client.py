@@ -55,7 +55,10 @@ def _client() -> anthropic.Anthropic:
 
 
 def retryable(exc: Exception) -> bool:
-    """Is this failure worth a second try? Decided by status code."""
+    """Is this failure worth a second try? Decided by status code, unless the server says no."""
+    response = getattr(exc, "response", None)
+    if response is not None and response.headers.get("x-should-retry") == "false":
+        return False  # e.g. a 429 for one request bigger than the per-minute limit
     if isinstance(exc, anthropic.APIStatusError):  # the server answered, with an error
         return exc.status_code in {408, 409, 429} or exc.status_code >= 500
     return isinstance(exc, anthropic.APIConnectionError)  # no answer at all, timeouts included

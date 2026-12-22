@@ -93,3 +93,16 @@ def test_wait_uses_retry_after_seconds_and_survives_a_date():
 
     assert client.wait_before_retry(failure("7"), attempt=1) == 7.0
     assert 1 <= client.wait_before_retry(failure("Wed, 21 Oct 2026 07:28:00 GMT"), attempt=1) <= 1.5
+
+
+def test_server_saying_no_retry_wins_over_the_status_code():
+    import anthropic
+    import httpx2
+
+    def status_error(headers):
+        request = httpx2.Request("POST", "https://api.example/v1/messages")
+        response = httpx2.Response(429, headers=headers, request=request)
+        return anthropic.RateLimitError("rate limited", response=response, body=None)
+
+    assert client.retryable(status_error({}))
+    assert not client.retryable(status_error({"x-should-retry": "false"}))
