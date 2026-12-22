@@ -423,6 +423,51 @@ The 16 pod pages, parsed, cut into chunks and embedded on my Mac. No API call, $
 does both, and the model card's prefix goes on questions only. Changing the model means
 embedding every chunk again.
 
+### Day 17 · Index
+
+The 16 pod pages in one Chroma collection (`chromadb` 1.5.9, `data/index/chroma`, ignored by
+git): 271 records, each with its ID, my vector, its text and 5 facts. Built with one command:
+`uv run python -m sourcebook.ingest data/kubernetes-docs/concepts/workloads/pods`.
+
+- **Why a store:** yesterday's vectors and chunks were two files joined only by row number. I
+  re-chunked 39 pages (725 chunks) without embedding: the same scores (0.848, 0.837, 0.829) came
+  back on Jobs and Deployment chunks, with no error. A length check catches 271 against 725,
+  but not the same chunks in a new order. A store keeps each chunk in one record.
+- **Whose vectors:** mine, both ways: `embeddings=` on write, `query_embeddings=` on read, both
+  from `sourcebook/embed.py`. With `query_texts=` Chroma embedded the question with its own
+  default model (`all-MiniLM-L6-v2`, also 384 numbers): best distance 1.567 instead of 0.303,
+  a kubelet-restart chunk on top, the right chunk 4th, and no error.
+- **The number is a distance:** squared L2, so smaller is closer. For normalized vectors,
+  distance = 2 − 2 × cosine: 0.848 → 0.303. Same order as the cosine.
+- **Five facts on every chunk:** `doc_id`, `title`, `section`, `source`, `acl`. `acl()` gives
+  "finance" under `reference/setup-tools/` and "public" everywhere else, written down, never
+  assumed: 1,573 public and 153 finance, the same as `data/README.md`. Stored as one string
+  (I changed the README from `["finance"]`), because an equals filter can't match a list.
+
+| Run | What changed | Read | Stored |
+|---|---|---:|---:|
+| 1 | `add`, random IDs | 271 | 271 |
+| 2 | + metadata, still random IDs | 271 | **542**: every chunk twice |
+| 3 | stable IDs (`page#position`) | 271 | **813**: none matched the old random IDs |
+| 4, 5 | deleted the store, rebuilt | 271 | 271, twice |
+| 6 | line 72 edited, 30 → 45 seconds, with `upsert` | 271 | 271, and the chunk says 45 |
+| 7 | `pod-qos.md` deleted, upsert only | 255 | 271: 16 records of a deleted page, still the top hit |
+| 8 | + stale delete | 255 | 255, 16 deleted |
+| 9, 10 | `git restore`, twice | 271 | 271, 0 deleted, twice ✅ |
+
+- **Fixing code doesn't fix data:** the stable IDs were right, and the store still held what the
+  old code wrote. The index is built output: when IDs or the chunker change, rebuild it.
+- **`add` skips an ID it already has, silently; `upsert` replaces it** (text and vector).
+  **Neither removes anything:** the ingest deletes the IDs it didn't read. So one ingest must
+  name every folder that belongs in the index.
+- (My first edit didn't happen: `git status` showed the page unchanged. Check the edit first.)
+- **Speed:** embedding the question 4.6 ms, Chroma 0.27 ms, NumPy exact 0.004 ms: NumPy is about
+  60 times faster at 271 chunks. Chroma's HNSW search is approximate, and gave the same top 5
+  as exact search on all 4 of yesterday's questions. I use the store for records that stay
+  together, metadata, upsert and delete, not for speed.
+
+**Rule:** the index is built output. After an ingest, it holds exactly what that run read.
+
 ## Week 4 · v0.4 · Agents
 
 **What I built:**
