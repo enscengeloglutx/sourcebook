@@ -12,7 +12,8 @@ The documents Sourcebook answers questions from, starting in Week 3.
 ## Access groups, made up for Week 6
 
 The 153 documents under `data/kubernetes-docs/reference/setup-tools/` carry
-`acl: ["finance"]`. That is 8.9% of the corpus. Every other document is `"public"`.
+`acl: "finance"` (one string, which a Chroma equals filter can match). That is 8.9% of the corpus.
+Every other document is `acl: "public"`, written on every chunk, never assumed.
 
 The group is invented. Nothing in those pages is private: Week 6 needs some
 documents that not every caller may read, to test that retrieval checks.
