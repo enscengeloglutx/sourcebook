@@ -3,15 +3,14 @@
 uv run python -m sourcebook.search "My container keeps crashing"
 """
 
-import json
 import re
 import sys
 from functools import cache
 
-import numpy as np
+from sourcebook.embed import embed
+from sourcebook.ingest import index
 
-from sourcebook.chunks import CHUNKS
-from sourcebook.embed import embed, vectors
+EMPTY = "The index is empty. Fill it first: uv run python -m sourcebook.ingest"
 
 
 def words(text: str) -> set[str]:
@@ -21,29 +20,41 @@ def words(text: str) -> set[str]:
 
 @cache  # reading all the chunks takes a moment, so it happens only once
 def chunks() -> list[dict]:
-    if not CHUNKS.exists():
-        sys.exit("There are no chunks yet. Cut the pages first: uv run python -m sourcebook.chunks")
-    found = [json.loads(line) for line in CHUNKS.read_text().splitlines()]
-    return [chunk | {"words": words(chunk["text"])} for chunk in found]
+    """Every chunk in the index, with its words."""
+    stored = index().get(include=["documents", "metadatas"])
+    if not stored["ids"]:
+        sys.exit(EMPTY)
+    found = zip(stored["ids"], stored["documents"], stored["metadatas"])
+    return [
+        {"id": id, "page": about["page"], "for": about["for"], "text": text, "words": words(text)}
+        for id, text, about in found
+    ]
 
 
-@cache
-def numbers() -> np.ndarray:
-    return vectors()
-
-
-def by_words(question: str, k: int = 5) -> list[dict]:
+def by_words(question: str, k: int = 5, team: bool = False) -> list[dict]:
     """The k chunks that share the most words with the question, the best one first."""
     asked = words(question)
-    best = sorted(chunks(), key=lambda chunk: -len(asked & chunk["words"]))[:k]
+    allowed = [chunk for chunk in chunks() if team or chunk["for"] == "everybody"]
+    best = sorted(allowed, key=lambda chunk: -len(asked & chunk["words"]))[:k]
     return [chunk | {"score": len(asked & chunk["words"])} for chunk in best]
 
 
-def by_meaning(question: str, k: int = 5) -> list[dict]:
+def by_meaning(question: str, k: int = 5, team: bool = False) -> list[dict]:
     """The k chunks whose numbers are the most similar to the numbers of the question."""
-    similar = numbers() @ embed([question])[0]  # the cosine similarity with every chunk
-    best = np.argsort(-similar)[:k]
-    return [chunks()[n] | {"score": float(similar[n])} for n in best]
+    if not index().count():
+        sys.exit(EMPTY)
+    found = index().query(
+        query_embeddings=embed([question]),
+        n_results=k,
+        # the team's chunks are left out before the search, not after it
+        where=None if team else {"for": "everybody"},
+        include=["documents", "metadatas", "distances"],
+    )
+    rows = zip(found["ids"][0], found["documents"][0], found["metadatas"][0], found["distances"][0])
+    return [
+        {"id": id, "page": about["page"], "text": text, "score": 1 - distance}
+        for id, text, about, distance in rows
+    ]
 
 
 SEARCHES = {"words": by_words, "meaning": by_meaning}

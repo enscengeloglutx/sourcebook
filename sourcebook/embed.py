@@ -5,6 +5,7 @@ uv run python -m sourcebook.embed "a dog" "a puppy" (how similar are these two t
 """
 
 import hashlib
+import json
 import os
 import sys
 import time
@@ -30,9 +31,23 @@ def model():
     return TextEmbedding(MODEL, cache_dir=str(DOWNLOADS))
 
 
+@cache
+def known() -> dict[str, np.ndarray]:
+    """What the long run of Day 17 has done already, so that nobody has to wait for it twice."""
+    if not VECTORS.exists() or not CHUNKS.exists():
+        return {}
+    saved = np.load(VECTORS)
+    if str(saved["version"]) != version():
+        return {}
+    texts = [json.loads(line)["text"] for line in CHUNKS.read_text().splitlines()]
+    return dict(zip(texts, saved["vectors"]))
+
+
 def embed(texts: list[str]) -> np.ndarray:
     """One row of 384 numbers for each text. Every row has the length 1."""
-    return np.array(list(model().embed(texts, batch_size=32)), dtype=np.float32)
+    new = [text for text in dict.fromkeys(texts) if text not in known()]
+    rows = dict(zip(new, model().embed(new, batch_size=32))) if new else {}
+    return np.array([known()[t] if t in known() else rows[t] for t in texts], dtype=np.float32)
 
 
 def version() -> str:
@@ -59,8 +74,6 @@ def main() -> None:
         one, two = embed(sys.argv[1:])
         print(f"{one @ two:.2f}")  # both have the length 1, so this is the cosine similarity
         return
-    import json
-
     texts = [json.loads(line)["text"] for line in CHUNKS.read_text().splitlines()]
     part = np.load(PART) if PART.exists() else {"version": ""}
     done = [part["vectors"]] if str(part["version"]) == version() else []

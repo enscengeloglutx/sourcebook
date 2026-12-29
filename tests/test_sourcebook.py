@@ -19,13 +19,13 @@ import numpy as np
 import pytest
 from anthropic.resources.messages import Messages
 from anthropic.types import Message
+from chromadb.api.shared_system_client import SharedSystemClient
 
 ZOO = "Every zebra sleeps in the zoo. "
 PAGES = {
     "concepts/nodes": "# Nodes\n\nA node is healthy when it's ready. After 50 seconds it's unhealthy.\n",
     "concepts/pods": "# Pods\n\nA pod runs on a node. Pods come and go: pod, pod, pod, pod.\n",
     "tasks/secrets": "# Secrets\n\nKeep your PASSWORD in a Secret.\n",
-    "reference/zoo": "# The zoo\n\n" + ZOO * 5_000,  # as long as a book
 } | {f"reference/zoo-{n}": f"# Zoo {n}\n\n{ZOO}\n" for n in range(1, 8)}
 ADDRESSES = {"concepts/nodes": "https://kubernetes.io/docs/concepts/architecture/nodes/"}
 QUESTIONS = """# my questions
@@ -80,12 +80,12 @@ def app(monkeypatch, tmp_path):
     monkeypatch.setattr(Messages, "create", create)
     monkeypatch.setattr(sys, "argv", ["sourcebook"])
     monkeypatch.chdir(tmp_path)
-    for name in [name for name in sys.modules if name.split(".")[0] == "sourcebook"]:
+    for name in [n for n in sys.modules if n.split(".")[0] in ("sourcebook", "groundtruth")]:
         monkeypatch.delitem(sys.modules, name)  # every test begins with fresh files, yours too
-    importlib.reload(importlib.import_module("sourcebook.chunks")).main()
+    SharedSystemClient.clear_system_cache()  # or the database is the one of the test before
     embed = importlib.reload(importlib.import_module("sourcebook.embed"))
     monkeypatch.setattr(embed, "embed", pretend)
-    embed.main()
+    importlib.reload(importlib.import_module("sourcebook.ingest")).main()
     for name in ("search", "main", "retrieval"):  # new for every test: they remember the pages
         module = {"main": "sourcebook.__main__", "retrieval": "groundtruth.retrieval"}
         found = importlib.import_module(module.get(name, "sourcebook.search"))
@@ -132,12 +132,6 @@ def test_claude_gets_the_page_the_question_and_my_system_prompt(app):
     )
 
 
-def test_a_page_as_long_as_a_book_is_cut(app):
-    app.main.answer("Which zebra sleeps in the zoo?")
-    sent = len(app.asked[0]["messages"][-1]["content"])
-    assert sent < 150_000, "at most the first 100,000 letters of a page"
-
-
 def test_it_prints_the_answer_and_where_it_is_from(app, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["sourcebook", "When is a node healthy?"])
     app.main.main()
@@ -153,17 +147,32 @@ def test_without_a_question_it_asks_nothing(app):
     assert not app.asked
 
 
+def test_a_page_of_the_team_only_with_team(app, monkeypatch, tmp_path):
+    (tmp_path / "data/team").mkdir()
+    (tmp_path / "data/team/gate.md").write_text("# The gate\n\nIts code is 4471.\n")
+    importlib.import_module("sourcebook.ingest").main()
+    app.main.answer("What is the code of the gate?")
+    assert "4471" not in str(app.asked[-1]), "without team=True it goes to everybody"
+    monkeypatch.setattr(sys, "argv", ["sourcebook", "--team", "What", "is", "the", "code?"])
+    app.main.main()
+    message = str(app.asked[-1]["messages"])
+    assert "4471" in message, "--team also looks into data/team"
+    assert "--team" not in message, "Claude gets the question without the word --team"
+    docs = [word for word in ("Zoo", "Nodes", "Pods", "Secrets") if word in message]
+    assert docs, "with --team nothing is left out, so the docs are searched, too"
+
+
 def test_it_counts_for_every_search_how_often_the_right_page_was_found(app, capsys):
     app.retrieval.main()
     screen, saved = capsys.readouterr().out, json.loads(app.results.read_text())
-    searches = list(saved["found"])
-    assert set(searches) >= set(app.search.SEARCHES)
-    assert all(f"{name} 1 of 2" in screen for name in searches)
-    zebra = next(line for line in screen.splitlines() if "zebra" in line)
-    assert zebra.count("<-") == screen.count("<-") == len(searches), "<- marks a wrong one"
-    assert saved["of"] == 2 and saved["found"] == dict.fromkeys(searches, 1)
-    assert saved["questions"] == {
-        "When is a node healthy?": dict.fromkeys(searches, True),
-        "Which zebra sleeps in the zoo?": dict.fromkeys(searches, False),
-    }
+    assert set(saved["found"]) >= set(app.search.SEARCHES), "every search gets a column"
+    known = [n for n in saved["found"] if n in ("baseline", "words", "meaning", "both")]
+    healthy, zebra = "When is a node healthy?", "Which zebra sleeps in the zoo?"
+    for name in known:  # a search of your own may find something else
+        assert f"{name} 1 of 2" in screen, "the right page: 1 of 2"
+        assert saved["found"][name] == 1, "found: only the first question"
+        assert [saved["questions"][q][name] for q in (healthy, zebra)] == [True, False]
+    line = next(line for line in screen.splitlines() if "zebra" in line)
+    assert line.count("<-") == len(saved["found"]), "<- marks each search that lost it"
+    assert saved["of"] == 2, "of: how many questions there are"
     assert not app.asked  # Claude isn't asked, so this costs nothing

@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "anthropic>=2.8.0",
+    "chromadb>=1.5.9",
     "fastembed>=0.10.0",
     "pydantic>=2.14.3",
     "python-dotenv>=1.2.4",

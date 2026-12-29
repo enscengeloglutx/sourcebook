@@ -1,0 +1,29 @@
+{
+ "of": 5,
+ "found": {
+  "words": 3,
+  "meaning": 3
+ },
+ "questions": {
+  "After how many seconds without a heartbeat is a node unhealthy?": {
+   "words": false,
+   "meaning": true
+  },
+  "What is CVE-2021-25741?": {
+   "words": true,
+   "meaning": false
+  },
+  "What is port 10250 used for?": {
+   "words": true,
+   "meaning": false
+  },
+  "My container keeps crashing and takes longer to come back each time. Why?": {
+   "words": false,
+   "meaning": true
+  },
+  "What happens when a container uses more memory than its limit?": {
+   "words": true,
+   "meaning": true
+  }
+ }
+}
