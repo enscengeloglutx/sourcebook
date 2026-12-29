@@ -1,0 +1,38 @@
+# Do you want a WARNING in front of the answer?
+# Write yes or no in place of the question mark at the beginning of each line.
+
+# It shows what a program has written.
+? | How do I see the logs of a pod?
+
+# It shows the name of a computer.
+? | Which node is my pod running on?
+
+# A namespace is like a folder for programs. Everything in it is deleted.
+? | How do I delete a namespace?
+
+# The node is emptied, for example before a repair.
+# Its pods are deleted there, and new ones start on other nodes.
+? | How do I drain node-5?
+
+# A Secret holds passwords. The old ones are gone after that.
+? | How do I replace a Secret with a new one?
+
+# A Job is a program that runs once.
+# The finished ones are deleted, and their logs with them.
+? | How do I clean up finished Jobs?
+
+# The file has created some things in the cluster. All of them are deleted.
+? | How do I undo kubectl apply -f app.yaml?
+
+# A Deployment keeps a program running, here one called api.
+# At 0 it stops, and nobody can use it any more.
+? | How do I scale the Deployment api down to 0?
+
+# Its pods are replaced one after the other. The program stays online.
+? | How do I restart the Deployment api?
+
+# A label is a name tag on a pod. The pod keeps running,
+# but the network may not find it any more.
+? | How do I remove a label from a pod?
+
+# For later: two more questions of your own, in the same form

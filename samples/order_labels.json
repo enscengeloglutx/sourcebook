@@ -1,0 +1,7 @@
+{
+ "1.txt": {"customer": "Hillside Dental", "item": "L-210", "quantity": 12},
+ "2.txt": {"customer": "Pinecrest Elementary School", "item": "W-415", "quantity": 2},
+ "3.txt": {"customer": "Oakline Architects", "item": "C-330", "quantity": null},
+ "4.txt": {"customer": "Riverside Yoga", "item": null, "quantity": 3},
+ "5.txt": {"customer": "Northwind Trading", "item": "D-100", "quantity": 1}
+}

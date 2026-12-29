@@ -1,0 +1,10 @@
+# Which page has the answer? First its name, then the question. When several pages have it, put commas between them.
+# The page https://kubernetes.io/docs/concepts/architecture/nodes/ is called concepts/architecture/nodes.
+
+reference/node/node-status, reference/command-line-tools-reference/kube-controller-manager | After how many seconds without a heartbeat is a node unhealthy?
+concepts/workloads/pods/user-namespaces | What is CVE-2021-25741?
+reference/networking/ports-and-protocols, concepts/security/api-server-bypass-risks, reference/command-line-tools-reference/kubelet, reference/config-api/kubelet-config.v1beta1, tasks/administer-cluster/kubelet-in-userns | What is port 10250 used for?
+concepts/workloads/pods/pod-lifecycle | My container keeps crashing and takes longer to come back each time. Why?
+concepts/configuration/manage-resources-containers, tasks/configure-pod-container/assign-memory-resource, concepts/workloads/pods/_index, concepts/workloads/pods/pod-qos | What happens when a container uses more memory than its limit?
+
+# Now five of your own:

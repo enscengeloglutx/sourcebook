@@ -1,0 +1,9 @@
+Hi,
+
+please send the invoice for the two bookshelves to
+accounting@lakeside-clinic.example, not to me.
+
+Thanks,
+Ruth Becker
+Lakeside Clinic
+ruth.becker@lakeside-clinic.example
