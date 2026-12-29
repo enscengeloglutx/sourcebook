@@ -112,3 +112,7 @@ def test_how_often_is_it_right(shop, tmp_path, capsys):
     (tmp_path / "samples/order_labels.json").write_text(json.dumps(labels))
     orders.check()
     assert "quantity  1 of 2" in capsys.readouterr().out
+def test_a_missing_quantity_stays_empty(shop):
+    """Day 10: when the email doesn't say how many, Claude must not invent a number."""
+    requests, rows, screen = shop({"1.txt": "Some desk lamps, please."}, says={"quantity": None})
+    assert rows[0]["quantity"] == "", "the form has to allow None, or Claude makes up a quantity"
