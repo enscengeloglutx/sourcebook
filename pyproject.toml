@@ -1,0 +1,46 @@
+[project]
+name = "sourcebook"
+version = "0.1.0"
+description = "Hybrid-search RAG with citations and permission-aware retrieval, measured by Groundtruth, with a quality gate on GitHub."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=2.8.0",
+    "pydantic>=2.14.3",
+    "python-dotenv>=1.2.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.4",
+    "sourcebook-checks",
+]
+
+[tool.uv.sources]
+# uv run check 1, 2, 3 …: the tests for each day of the course. They come from
+# our website, so a new version of them never touches your code.
+sourcebook-checks = { index = "pixiolab" }
+
+[tool.uv]
+# An application, not a library: uv installs the dependencies, and you run
+# code from the top folder, e.g. uv run python -m warmups.tiny
+package = false
+
+[[tool.uv.index]]
+name = "pixiolab"
+url = "https://pixiolab.com/simple"
+explicit = true  # for the checks and nothing else
+
+[tool.ruff]
+line-length = 100
+# A notebook is for trying things out. Lint the code you ship.
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B905", "E501"]  # zip() without strict= is fine, and so are long lines
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
