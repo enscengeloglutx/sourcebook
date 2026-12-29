@@ -8,3 +8,10 @@ concepts/workloads/pods/pod-lifecycle | My container keeps crashing and takes lo
 concepts/configuration/manage-resources-containers, tasks/configure-pod-container/assign-memory-resource, concepts/workloads/pods/_index, concepts/workloads/pods/pod-qos | What happens when a container uses more memory than its limit?
 
 # Now five of your own:
+
+# five of my own
+concepts/services-networking/service | Which port numbers can a NodePort service get if I don't change anything?
+concepts/configuration/secret | How much data can I put into one Secret?
+concepts/workloads/pods/pod-termination | When I delete a pod, how long does Kubernetes wait before it kills the container?
+concepts/workloads/controllers/deployment | How many pods can be down at the same time while a Deployment rolls out a new version?
+concepts/storage/persistent-volumes | How do I make sure only one pod can write to my volume?

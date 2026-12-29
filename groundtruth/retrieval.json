@@ -1,8 +1,8 @@
 {
- "of": 5,
+ "of": 10,
  "found": {
-  "words": 3,
-  "meaning": 3
+  "words": 6,
+  "meaning": 8
  },
  "questions": {
   "After how many seconds without a heartbeat is a node unhealthy?": {
@@ -22,6 +22,26 @@
    "meaning": true
   },
   "What happens when a container uses more memory than its limit?": {
+   "words": true,
+   "meaning": true
+  },
+  "Which port numbers can a NodePort service get if I don't change anything?": {
+   "words": true,
+   "meaning": true
+  },
+  "How much data can I put into one Secret?": {
+   "words": true,
+   "meaning": true
+  },
+  "When I delete a pod, how long does Kubernetes wait before it kills the container?": {
+   "words": false,
+   "meaning": true
+  },
+  "How many pods can be down at the same time while a Deployment rolls out a new version?": {
+   "words": false,
+   "meaning": true
+  },
+  "How do I make sure only one pod can write to my volume?": {
    "words": true,
    "meaning": true
   }
